@@ -734,6 +734,23 @@ html, body { overflow-x: clip; }
   .sync { font-size: 0; gap: 0; }
   .sync::before { width: 9px; height: 9px; }
 }
+
+/* log entry: text first, then type / topic / (to-do only) reminder */
+.log-add { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+.la-text { position: relative; display: flex; min-width: 0; }
+.la-text input[type="text"] { flex: 1; min-width: 0; min-height: 46px; font-size: 1rem; padding-right: 46px; }
+.mic-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
+.mic-btn:hover { color: var(--ink); background: var(--field); }
+.mic-btn svg { width: 20px; height: 20px; }
+.mic-btn.on { background: var(--pop-red); color: #fff; }
+@media (prefers-reduced-motion: no-preference) { .mic-btn.on { animation: mic-pulse 1.2s ease-in-out infinite; } @keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pop-red) 25%, transparent); } } }
+.la-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.la-opts .topic-pick { flex: 1 1 120px; max-width: none; min-width: 0; min-height: 38px; }
+.la-newtopic { flex: 1 1 140px; min-width: 0; min-height: 38px; }
+.la-remind { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.la-remind input { width: 112px; min-height: 38px; }
+.log-add[data-kind="note"] .la-remind { display: none; }
+.la-opts .btn.primary { margin-left: auto; min-height: 38px; }
 </style>
 
 <header class="top">
@@ -1367,6 +1384,25 @@ html, body { overflow-x: clip; }
   const app = document.getElementById("app");
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  // ---------- voice dictation (Web Speech API; falls back to the keyboard's own mic) ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
+  const micBtn = id => SR ? `<button type="button" class="mic-btn" data-mic="${id}" aria-label="Dictate" title="Dictate">${MIC}</button>` : "";
+  let rec = null;
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-mic]"); if (!b) return;
+    e.preventDefault();
+    if (rec) { try { rec.stop(); } catch (err) {} return; }
+    const input = document.getElementById(b.dataset.mic); if (!input) return;
+    const base = input.value.trim() ? input.value.replace(/\s*$/, " ") : "";
+    try { rec = new SR(); } catch (err) { rec = null; toast("Dictation isn't available here. Use the mic on your keyboard"); return; }
+    rec.lang = navigator.language || "en-IE"; rec.interimResults = true; rec.continuous = false;
+    b.classList.add("on"); b.setAttribute("aria-label", "Stop dictating");
+    rec.onresult = ev => { input.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); };
+    rec.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("Microphone is blocked here. Use the mic key on your keyboard instead"); else if (ev.error !== "no-speech" && ev.error !== "aborted") toast("Couldn't hear that. Try again"); };
+    rec.onend = () => { rec = null; b.classList.remove("on"); b.setAttribute("aria-label", "Dictate"); input.focus(); };
+    try { rec.start(); } catch (err) { rec = null; b.classList.remove("on"); toast("Dictation isn't available here. Use the mic on your keyboard"); }
+  });
   const REMIND_OPTS = [["", "No reminder"], ["0", "At start time"], ["5", "5 min before"], ["10", "10 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"], ["1440", "1 day before"]];
   const remindLabel = m => (m === 0 || m === "0") ? "at start" : m >= 1440 ? "1 day before" : m >= 60 ? `${m / 60}h before` : `${m} min before`;
   const delBtn =(kind, id, label) => `<button class="icon-btn" data-del="${kind}" data-id="${id}" aria-label="Delete ${esc(label)}" title="Delete">${TRASH}</button>`;
@@ -2037,13 +2073,17 @@ html, body { overflow-x: clip; }
       <div class="log-cols">${areas.map(a => {
         const entries = S.log.filter(e => e.date === D && e.area === a).sort(logSort);
         return `<section class="sheet"><h2><span class="area-title"><i class="dot-${a}"></i>${AREAS[a]}</span><small>${entries.length} entr${entries.length === 1 ? "y" : "ies"}</small></h2>
-          <form class="log-add" data-form="log" data-area="${a}">
-            <select id="log-kind-${a}" name="kind" aria-label="Entry type"><option value="note">Note</option><option value="todo">Follow-up</option></select>
-            <select id="log-topic-${a}" name="topic" aria-label="Topic" class="topic-pick">${topicOptions(a, (ui.lastTopic || {})[a] || "")}</select>
-            <input type="text" id="log-text-${a}" name="text" placeholder="${a === "work" ? "What happened? e.g. Met Pat re Q1 targets" : "e.g. Booked NCT for the 12th"}" aria-label="Add to ${AREAS[a]} log" autocomplete="off">
-            <label class="fld fld-inline"><span>Remind me at</span><input type="time" id="log-remind-${a}" name="remind"></label>
-            <button class="btn primary" type="submit">Add</button>
-          </form>
+          ${(() => { const lk = (ui.lastKind || {})[a] || "note"; return `<form class="log-add" data-form="log" data-area="${a}" data-kind="${lk}">
+            <div class="la-text"><input type="text" id="log-text-${a}" name="text" placeholder="${a === "work" ? "What happened? e.g. Met Pat re Q1 targets" : "e.g. Booked NCT for the 12th"}" aria-label="Add to ${AREAS[a]} log" autocomplete="off">${micBtn("log-text-" + a)}</div>
+            <div class="la-opts">
+              <div class="seg" role="group" aria-label="Type"><button type="button" data-la-kind="note" aria-pressed="${lk === "note"}">Note</button><button type="button" data-la-kind="todo" aria-pressed="${lk === "todo"}">To-do</button></div>
+              <input type="hidden" id="log-kind-${a}" name="kind" value="${lk}">
+              <select id="log-topic-${a}" name="topic" aria-label="Topic" class="topic-pick">${topicOptions(a, (ui.lastTopic || {})[a] || "")}<option value="__new">+ New topic…</option></select>
+              <input type="text" id="log-newtopic-${a}" name="newtopic" class="la-newtopic" placeholder="New topic name" aria-label="New topic name" autocomplete="off" hidden>
+              <label class="la-remind"><span>Remind me</span><input type="time" id="log-remind-${a}" name="remind" aria-label="Reminder time (optional)"></label>
+              <button class="btn primary" type="submit">Add</button>
+            </div>
+          </form>`; })()}
           ${entries.length ? (S.settings.logGroup ? groupedEntries(entries) : `<ul class="entries">${entries.map(entryRow).join("")}</ul>`) : `<p class="empty">${D === today ? "Nothing logged yet today. Notes get the current time automatically." : "Nothing logged this day."}</p>`}
           <div class="day-notes"><label class="eyebrow" for="daynote-${a}">Notes for the day</label>
             <textarea id="daynote-${a}" data-daynote="${D}|${a}" placeholder="${a === "work" ? "Meeting notes, things to remember, end-of-day summary…" : "Anything else about today…"}" style="margin-top:4px">${esc(S.dayNotes[D + "|" + a] || "")}</textarea></div>
@@ -2524,8 +2564,8 @@ html, body { overflow-x: clip; }
     const potCats = Object.keys(S.budgets).filter(c => S.budgets[c] > 0);
     const catOpts = [...potCats, ...CATS.filter(c => !potCats.includes(c) && c !== "Transfers" && c !== "Income")].map(c => `<option>${esc(c)}</option>`).join("");
     const forms = {
-      note: `<label class="fld"><span>Note</span><input type="text" id="q-text" name="text" placeholder="What happened? @ for people, # for topics" autocomplete="off" required></label>
-        <div class="fld-row">${areaSel}<label class="fld"><span>Remind me at (optional)</span><input type="time" id="q-time" name="time"></label></div>`,
+      note: `<div class="la-text"><input type="text" id="q-text" name="text" placeholder="What happened? @ for people, # for topics" aria-label="Note" autocomplete="off" required>${micBtn("q-text")}</div>
+        <div class="fld-row">${areaSel}</div>`,
       task: `<label class="fld"><span>Task</span><input type="text" id="q-text" name="text" placeholder="What needs doing?" autocomplete="off" required></label>
         <div class="fld-row"><label class="fld"><span>Due (optional)</span><input type="date" id="q-date" name="date"></label></div>`,
       spend: `<div class="fld-row"><label class="fld"><span>Amount</span><input type="text" inputmode="decimal" id="q-amount" name="amount" placeholder="e.g. 42.50" required class="q-big"></label>
@@ -2660,12 +2700,20 @@ html, body { overflow-x: clip; }
       }
       case "goal": if (!v("title")) return; S.goals.push({ id: uid(), title: v("title"), target: v("target"), steps: [] }); commit("Goal added"); break;
       case "log": {
-        if (!v("text")) return; const a = f.dataset.area, D = ui.logDate || todayStr();
-        const tagTopic = topicsFromText(v("text"), a), topic = v("topic") || tagTopic || "";
-        S.log.push({ id: uid(), date: D, area: a, time: D === todayStr() ? nowTime() : "", text: v("text"), kind: v("kind") === "todo" ? "todo" : "note", done: false, ...(topic ? { topic } : {}), ...(v("remind") ? { remindAt: D + "T" + v("remind") } : {}) });
-        ui.lastTopic = { ...(ui.lastTopic || {}), [a]: v("topic") };
-        const kind = v("kind"); commit(tagTopic && !v("topic") ? `Filed under ${topicById(tagTopic).name}` : null);
-        const k = document.getElementById("log-kind-" + a); if (k) k.value = kind;
+        if (!v("text")) return; const a = f.dataset.area, D = ui.logDate || todayStr(), kind = v("kind") === "todo" ? "todo" : "note";
+        let picked = v("topic");
+        if (picked === "__new") {
+          const nm = v("newtopic").replace(/^#/, "").slice(0, 40);
+          if (!nm) { toast("Name the new topic, or pick an existing one"); document.getElementById("log-newtopic-" + a)?.focus(); return; }
+          const ex = S.topics.find(t => topicSlug(t.name) === topicSlug(nm));
+          if (ex) picked = ex.id; else { const t = { id: uid(), name: nm, color: nextTopicColor(), area: a }; S.topics.push(t); picked = t.id; }
+        }
+        const tagTopic = topicsFromText(v("text"), a), topic = picked || tagTopic || "";
+        const remind = kind === "todo" ? v("remind") : "";
+        S.log.push({ id: uid(), date: D, area: a, time: D === todayStr() ? nowTime() : "", text: v("text"), kind, done: false, ...(topic ? { topic } : {}), ...(remind ? { remindAt: D + "T" + remind } : {}) });
+        ui.lastTopic = { ...(ui.lastTopic || {}), [a]: picked };
+        ui.lastKind = { ...(ui.lastKind || {}), [a]: kind };
+        commit(tagTopic && !picked ? `Filed under ${topicById(tagTopic).name}` : remind ? `To-do added, reminder at ${remind}` : null);
         document.getElementById("log-text-" + a)?.focus(); break;
       }
       case "topic-add":
@@ -2690,6 +2738,7 @@ html, body { overflow-x: clip; }
 
   app.addEventListener("change", e => {
     const el = e.target;
+    if (el.name === "topic" && el.closest(".log-add")) { const n = el.form.elements.newtopic; if (n) { n.hidden = el.value !== "__new"; if (!n.hidden) n.focus(); } return; }
     if (el.dataset.toggleTask) { const t = S.tasks.find(x => x.id === el.dataset.toggleTask); if (t) { t.done = el.checked; commit(t.done ? "Done" : null); } }
     else if (el.dataset.habit && el.type === "checkbox") toggleHabit(el.dataset.habit, el.dataset.date);
     else if (el.dataset.step) { const g = S.goals.find(x => x.id === el.dataset.goal); const s = g?.steps.find(x => x.id === el.dataset.step); if (s) { s.done = el.checked; commit(); } }
@@ -2798,7 +2847,8 @@ html, body { overflow-x: clip; }
   app.addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b !== armed && !b.dataset.confirm && !b.dataset.del) disarm();
-    if (b.dataset.filter) { ui.taskFilter = b.dataset.filter; render(); }
+    if (b.dataset.laKind) { const fm = b.closest("form"), k = b.dataset.laKind; fm.dataset.kind = k; fm.elements.kind.value = k; fm.querySelectorAll("[data-la-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); ui.lastKind = { ...(ui.lastKind || {}), [fm.dataset.area]: k }; }
+    else if (b.dataset.filter) { ui.taskFilter = b.dataset.filter; render(); }
     else if (b.dataset.habit) toggleHabit(b.dataset.habit, b.dataset.date);
     else if (b.dataset.week) { ui.weekOffset = b.dataset.week === "0" ? 0 : ui.weekOffset + Number(b.dataset.week); render(); }
     else if (b.dataset.note) { save(); ui.noteId = b.dataset.note; render(); document.getElementById("note-body")?.focus(); }
