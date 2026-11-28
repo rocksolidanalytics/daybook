@@ -106,7 +106,7 @@ h3 { font-size: 1rem; font-weight: 500; }
 /* forms */
 form.add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 form.add input[type="text"], form.add textarea { flex: 1 1 200px; min-width: 0; }
-input[type="text"], input[type="date"], input[type="time"], select, textarea {
+input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 38px;
 }
 textarea { resize: vertical; width: 100%; line-height: 1.55; }
@@ -687,7 +687,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
   function setSync(state) {
     syncState = state;
     const el = document.getElementById("sync"); if (!el) return;
-    const labels = { local: "This device only", connecting: "Connecting…", synced: "Synced", saving: "Saving…", offline: "Offline: saved on this device", error: "Not synced" };
+    const labels = { local: isFramed() ? "This device only" : supaUser ? "Connecting…" : "Not signed in", connecting: "Connecting…", synced: "Synced", saving: "Saving…", offline: "Offline: saved on this device", error: "Not synced" };
     el.textContent = labels[state] || ""; el.dataset.state = state;
     el.title = state === "synced" ? "Saved to your Claude account. Open this page on any device to see the same data." : state === "local" ? "Open Daybook from claude.ai or the Claude app while signed in to sync between devices." : "";
   }
@@ -725,18 +725,109 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     if (typing()) { remoteWaiting = remote; return; } // don't yank text out from under the cursor
     S = remote; ui.pending = null; saveLocal(); render();
   }
+  // ----- Supabase (used when Daybook runs as its own web page, e.g. GitHub Pages) -----
+  const SUPA_URL = "https://dauopmlcqgjtlwlxohra.supabase.co";
+  const SUPA_KEY = "sb_publishable_uI7mGUKMa9NLuNYnGKckNg_2KdI1zqH"; // publishable key: safe in the page, rows are protected by row-level security
+  let supa = null, supaUser = null, stopSync = null;
+  const auth = { msg: "", err: false, recovery: false, busy: false };
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function supaCol(client, uid) {
+    const table = () => client.from("daybook_docs");
+    const fail = error => { const st = error && (error.status || error.code); throw { code: st === 401 || st === "PGRST301" ? "revoked" : st === 413 || st === "23514" ? "invalid_argument" : "unavailable", message: error && error.message }; };
+    return {
+      doc: id => ({
+        set: async body => { const { error } = await table().upsert({ user_id: uid, doc_id: id, data: body }); if (error) fail(error); },
+        delete: async () => { const { error } = await table().delete().eq("user_id", uid).eq("doc_id", id); if (error) fail(error); },
+      }),
+      onSnapshot(next) {
+        let stopped = false, t = null;
+        const pull = async () => {
+          const { data, error } = await table().select("doc_id,data").eq("user_id", uid);
+          if (stopped) return;
+          if (error) { setSync("offline"); return; }
+          next({ docs: data.map(r => ({ id: r.doc_id, exists: true, data: () => r.data })), metadata: { fromCache: false, hasPendingWrites: false } });
+        };
+        const soon = () => { clearTimeout(t); t = setTimeout(pull, 400); };
+        const ch = client.channel("daybook-" + uid).on("postgres_changes", { event: "*", schema: "public", table: "daybook_docs", filter: "user_id=eq." + uid }, soon).subscribe();
+        const onVis = () => { if (!document.hidden) soon(); };
+        document.addEventListener("visibilitychange", onVis);
+        window.addEventListener("online", soon);
+        const iv = setInterval(() => { if (!document.hidden) pull(); }, 60000);
+        pull();
+        return () => { stopped = true; clearTimeout(t); clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("online", soon); client.removeChannel(ch); };
+      },
+    };
+  }
+  async function connectSupabase() {
+    try { await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"); }
+    catch (e) { return finishBoot("local"); }
+    supa = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    supa.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { auth.recovery = true; auth.msg = "Choose a new password."; auth.err = false; if (location.hash !== "#account") location.hash = "account"; else render(); }
+      const u = session && session.user;
+      if (u && (!supaUser || supaUser.id !== u.id)) { supaUser = u; beginSupaSync(); }
+      if (!u && supaUser) { supaUser = null; if (stopSync) stopSync(); stopSync = null; cloud = null; setSync("local"); render(); }
+    });
+    const { data } = await supa.auth.getSession();
+    if (!data.session) finishBoot("local");
+  }
+  function beginSupaSync() {
+    if (stopSync) stopSync();
+    if (!hadCache) { booting = true; render(); }
+    stopSync = startSync(supaCol(supa, supaUser.id), supaUser.id);
+    if (location.hash === "#account" && !auth.recovery) { auth.msg = ""; location.hash = "today"; }
+  }
+  const pageUrl = () => location.origin + location.pathname;
+  async function authAction(kind, email, password) {
+    if (!supa) { auth.msg = "Sign-in isn't available right now. Check your connection and reload."; auth.err = true; render(); return; }
+    auth.busy = true; auth.msg = ""; render();
+    let res;
+    try {
+      if (kind === "signin") res = await supa.auth.signInWithPassword({ email, password });
+      else if (kind === "signup") res = await supa.auth.signUp({ email, password, options: { emailRedirectTo: pageUrl() } });
+      else if (kind === "magic") res = await supa.auth.signInWithOtp({ email, options: { emailRedirectTo: pageUrl(), shouldCreateUser: false } });
+      else if (kind === "reset") res = await supa.auth.resetPasswordForEmail(email, { redirectTo: pageUrl() });
+      else if (kind === "newpass") res = await supa.auth.updateUser({ password });
+    } catch (e) { res = { error: e }; }
+    auth.busy = false;
+    const err = res && res.error;
+    if (err) {
+      const m = String(err.message || "");
+      auth.err = true;
+      auth.msg = /invalid login/i.test(m) ? "That email and password don't match. Try again, or reset your password."
+        : /not confirmed/i.test(m) ? "Confirm your email first: open the link we sent you, then sign in here."
+        : /already registered/i.test(m) ? "There's already an account with that email. Sign in instead."
+        : /rate limit|too many/i.test(m) ? "Too many emails sent. Wait a few minutes and try again."
+        : /signups not allowed|user not found/i.test(m) ? "No account found for that email. Create one first."
+        : /password/i.test(m) && /6|short|weak/i.test(m) ? "Use a password of at least 6 characters."
+        : m || "Something went wrong. Try again.";
+    } else {
+      auth.err = false;
+      if (kind === "signup") auth.msg = res.data && res.data.session ? "Account created. You're signed in." : "Account created. Check your email and open the confirmation link, then sign in here.";
+      else if (kind === "magic") auth.msg = "Check your email for a sign-in link. Open it on this device.";
+      else if (kind === "reset") auth.msg = "Check your email for a link to reset your password.";
+      else if (kind === "newpass") { auth.recovery = false; auth.msg = "Password updated. You're signed in."; }
+      else auth.msg = "";
+    }
+    render();
+  }
+
   async function connectCloud() {
-    if (!window.claude || typeof window.claude.use !== "function") return finishBoot("local");
+    if (!window.claude || typeof window.claude.use !== "function") return connectSupabase();
     const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
     const uid = user ? await user.id() : null;
     if (!db || !uid) return finishBoot("local");
     let col;
     try { col = db.collection("data/users/" + uid); } catch (e) { return finishBoot("local"); }
+    startSync(col, uid);
+  }
+  function startSync(col, uid) {
     setSync("connecting");
+    lastSynced = {};
     const mergedKey = "daybook.merged." + uid;
     let first = true;
     const slow = setTimeout(() => { if (first) { finishBoot("offline"); } }, 10000);
-    col.onSnapshot(snap => {
+    return col.onSnapshot(snap => {
       const docs = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, data: d.data() }));
       if (first && snap.metadata.fromCache) return; // wait for the definitive copy before merging
       if (snap.metadata.hasPendingWrites) return;
@@ -1160,6 +1251,31 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       }).join("")}</div>`;
   }
 
+  // ---------- account (web version sign-in) ----------
+  function isFramed() { return !!(window.claude && typeof window.claude.use === "function"); }
+  function viewAccount() {
+    const msg = auth.msg ? `<p class="${auth.err ? "" : "muted"}" style="margin:0 0 12px;${auth.err ? "color:var(--bad)" : ""}" role="status">${esc(auth.msg)}</p>` : "";
+    const head = `<div class="view-head"><div><div class="eyebrow">Account &amp; sync</div><h1>${supaUser ? "You're signed in" : auth.recovery ? "Set a new password" : "Sign in to sync"}</h1></div></div>`;
+    if (isFramed()) return head + `<section class="sheet"><p style="margin:0">Inside Claude, Daybook syncs with your Claude account automatically. Email sign-in is for the web version at <b>rocksolidanalytics.github.io/daybook</b>.</p></section>`;
+    if (auth.recovery) return head + `<section class="sheet" style="max-width:480px">${msg}
+      <form class="stack" data-form="newpass" style="gap:10px"><label class="eyebrow" for="new-password">New password</label><input type="password" id="new-password" name="password" autocomplete="new-password" minlength="6" required><button class="btn primary" type="submit" ${auth.busy ? "disabled" : ""}>Save password</button></form></section>`;
+    if (supaUser) return head + `<section class="sheet" style="max-width:560px">${msg}
+      <p style="margin:0 0 6px">Signed in as <b>${esc(supaUser.email || "")}</b></p>
+      <p class="muted" style="margin:0 0 14px;font-size:.9rem">Your entries sync to your Daybook account, so they're up to date on any device where you sign in with this email. Only you can read them. A copy is also kept on this device so it works offline.</p>
+      <button class="btn danger" data-confirm="signout">Sign out on this device</button>
+      <p class="muted" style="margin:10px 0 0;font-size:.8rem">Signing out removes the copy on this device. Your synced data stays in your account.</p></section>`;
+    if (!supa) return head + `<section class="sheet"><p style="margin:0">Connecting… If this doesn't change, check your internet connection and reload the page.</p></section>`;
+    return head + `<section class="sheet" style="max-width:480px">${msg}
+      <form class="stack" data-form="auth" style="gap:10px" novalidate>
+        <label class="eyebrow" for="auth-email">Email</label><input type="text" inputmode="email" id="auth-email" name="email" autocomplete="email" placeholder="you@example.com" value="${esc(ui.authEmail || "")}">
+        <label class="eyebrow" for="auth-password">Password</label><input type="password" id="auth-password" name="password" autocomplete="current-password" placeholder="At least 6 characters">
+        <div class="row-actions" style="margin:0"><button class="btn primary" type="submit" value="signin" ${auth.busy ? "disabled" : ""}>Sign in</button><button class="btn" type="submit" value="signup" ${auth.busy ? "disabled" : ""}>Create account</button></div>
+        <div class="row-actions" style="margin:0"><button class="btn small" type="submit" value="magic" ${auth.busy ? "disabled" : ""}>Email me a sign-in link</button><button class="btn small" type="submit" value="reset" ${auth.busy ? "disabled" : ""}>Forgot password</button></div>
+      </form>
+      <p class="muted" style="margin:14px 0 0;font-size:.85rem">First time? Enter your email and a password, then tap <b>Create account</b>. Confirm your email once from the message we send, then sign in on each device with the same email and password.</p>
+      <p class="muted" style="margin:8px 0 0;font-size:.85rem">Anything already on this device gets added to your account when you sign in, so nothing is lost.</p></section>`;
+  }
+
   // ---------- money view ----------
   const fmtCache = {};
   function money(n, opts) {
@@ -1290,21 +1406,23 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
 
   function backupPanel() {
     return `<details class="backup" id="backup"><summary>Backup &amp; data</summary><div class="sheet">
-      <p class="muted" style="margin:0 0 8px;font-size:.9rem">${cloud ? "Your entries sync privately to your Claude account, so they appear on any device where you open Daybook signed in. Nobody else who can open this page can see them. A copy is also kept in this browser for offline use." : "Right now everything is saved in this browser only. Open Daybook from claude.ai or the Claude app while signed in to sync it across your devices."} You can also copy a backup to keep somewhere safe, or paste one in to restore it.</p>
+      <p class="muted" style="margin:0 0 8px;font-size:.9rem">${cloud && supaUser ? `Your entries sync to your Daybook account (${esc(supaUser.email || "")}). A copy is also kept on this device for offline use.` : cloud ? "Your entries sync privately to your Claude account, so they appear on any device where you open Daybook signed in. Nobody else who can open this page can see them. A copy is also kept in this browser for offline use." : isFramed() ? "Right now everything is saved in this browser only." : "Right now everything is saved on this device only. <a href=\"#account\">Sign in</a> to sync it across your devices."} You can also copy a backup to keep somewhere safe, or paste one in to restore it.</p>
+      ${isFramed() ? '<p class="muted" style="margin:0 0 8px;font-size:.9rem">There\'s also a web version at <b>rocksolidanalytics.github.io/daybook</b> with email sign-in. Its data is separate from this one: to move your entries there, tap <b>Copy backup</b> here, then paste it into <b>Restore</b> on the web version after signing in.</p>' : ""}
       ${storageOk ? "" : '<p style="color:var(--bad);margin:0 0 8px">This browser is blocking storage, so changes will be lost when you close the page. Copy a backup before leaving.</p>'}
       <textarea id="backup-text" aria-label="Backup text" placeholder="Paste a backup here to restore it"></textarea>
       <div class="row-actions"><button class="btn small" data-backup="copy">Copy backup</button><button class="btn small" data-confirm="restore">Restore from pasted text</button><button class="btn small danger" data-confirm="wipe" style="margin-left:auto">Erase everything</button></div>
     </div></details>`;
   }
 
-  const views = { today: viewToday, tasks: viewTasks, habits: viewHabits, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog };
+  const views = { today: viewToday, tasks: viewTasks, habits: viewHabits, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog, account: viewAccount };
   let current = "today";
   function render(keepFocus) {
     const active = keepFocus && document.activeElement && document.activeElement.id;
     if (booting) { app.innerHTML = '<div class="loading"><h2>Loading your Daybook…</h2><p>Fetching your synced entries.</p></div>'; return; }
     const openDetails = [...app.querySelectorAll("details[id]")].filter(d => d.open).map(d => d.id);
     const banner = hasExamples() ? `<div class="banner"><span>You're looking at example entries so you can see how it works. Add your own anytime.</span><button class="btn small" data-confirm="clear-examples">Remove examples</button></div>` : "";
-    app.innerHTML = banner + views[current]() + backupPanel();
+    const signin = !isFramed() && supa && !supaUser && current !== "account" ? `<div class="banner"><span>Sign in with your email to keep Daybook up to date on all your devices.</span><a href="#account" class="btn small" style="text-decoration:none;margin-left:auto">Sign in</a></div>` : "";
+    app.innerHTML = signin + (current === "account" ? "" : banner) + views[current]() + (current === "account" ? "" : backupPanel());
     openDetails.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
     document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === current ? "page" : "false"));
     if (active) document.getElementById(active)?.focus();
@@ -1336,6 +1454,14 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       case "quick-task": if (!v("title")) return; S.tasks.push({ id: uid(), title: v("title"), due: todayStr(), priority: "med", done: false }); commit("Task added"); document.getElementById("quick-task")?.focus(); break;
       case "habit": if (!v("name")) return; S.habits.push({ id: uid(), name: v("name"), days: {} }); commit("Habit added"); break;
       case "event": if (!v("title") || !v("date")) return; S.events.push({ id: uid(), title: v("title"), date: v("date"), time: v("time"), ...(v("remind") !== "" ? { remind: Number(v("remind")) } : {}) }); commit(v("remind") !== "" ? "Event added with a reminder" : "Event added"); break;
+      case "auth": {
+        const act = (e.submitter && e.submitter.value) || "signin", email = v("email"), pw = f.elements.password.value;
+        ui.authEmail = email;
+        if (!/^\S+@\S+\.\S+$/.test(email)) { auth.msg = "Enter your email address."; auth.err = true; render(); return; }
+        if ((act === "signin" || act === "signup") && pw.length < 6) { auth.msg = "Enter a password of at least 6 characters."; auth.err = true; render(); return; }
+        authAction(act, email, pw); break;
+      }
+      case "newpass": { const pw = f.elements.password.value; if (pw.length < 6) { auth.msg = "Use at least 6 characters."; auth.err = true; render(); return; } authAction("newpass", null, pw); break; }
       case "entry-remind": {
         const x = S.log.find(e => e.id === f.dataset.id); if (!x || !v("time")) return;
         x.remindAt = (v("date") || x.date) + "T" + v("time"); delete S.fired["fu:" + x.id]; ui.remindEdit = null; commit("Reminder set for " + remindWhen(x.remindAt)); break;
@@ -1514,6 +1640,12 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       if (!arm(b)) return;
       if (kind === "clear-examples") { for (const k of KINDS) S[k] = S[k].filter(x => !x.ex); ui.month = null; ui.cat = null; commit("Examples removed"); }
       else if (kind === "clear-done") { S.tasks = S.tasks.filter(t => !t.done); commit("Completed tasks cleared"); }
+      else if (kind === "signout") {
+        try { await supa.auth.signOut(); } catch (err) {}
+        if (stopSync) stopSync(); stopSync = null; cloud = null; supaUser = null; lastSynced = {};
+        try { localStorage.removeItem(KEY); } catch (err) {}
+        hadCache = false; S = normalize({}); auth.msg = "Signed out. This device's copy was removed."; auth.err = false; setSync("local"); render();
+      }
       else if (kind === "wipe") { S = normalize({}); commit("Everything erased"); }
     }
   });
@@ -1530,6 +1662,13 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
   setHdr(); try { new ResizeObserver(setHdr).observe(hdr); } catch (e) { window.addEventListener("resize", setHdr); }
   route();
   connectCloud().catch(() => finishBoot("local"));
+  if (!framed) {
+    const syncEl = document.getElementById("sync");
+    syncEl.style.cursor = "pointer"; syncEl.setAttribute("role", "link"); syncEl.tabIndex = 0;
+    const goAcct = () => { location.hash = "account"; };
+    syncEl.addEventListener("click", goAcct);
+    syncEl.addEventListener("keydown", e => { if (e.key === "Enter") goAcct(); });
+  }
   setTimeout(reminderTick, 1500);
   setInterval(reminderTick, 15000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) reminderTick(); });
