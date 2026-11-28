@@ -519,11 +519,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
   .daycard .d { font-size: 4.2rem; }
   .view-head h1 { font-size: 2rem; }
   nav.tabs { background: var(--bg); }
-  nav.tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+  nav.tabs a, nav.tabs a[aria-current="page"] { background: transparent; flex: 1 1 0; min-width: 0; padding: 2px 0; border-radius: 0; }
+  nav.tabs a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+  nav.tabs a svg { box-sizing: content-box; padding: 4px 14px; border-radius: 999px; }
+  nav.tabs a[aria-current="page"] svg { background: var(--ink); color: var(--bg); }
+  nav.tabs a span, nav.tabs a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .daycard .blob { animation: blob-spin 18s linear infinite; }
   @keyframes blob-spin { to { transform: rotate(360deg); } }
+}
+
+/* fixes: captions on fields, and segmented controls that scroll instead of wrapping */
+.fld { display: flex; flex-direction: column; gap: 3px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); min-width: 0; }
+.fld > input, .fld > select { font-size: 0.94rem; font-weight: 400; letter-spacing: 0; color: var(--ink); width: 100%; }
+form.add, .log-add, .toolbar { align-items: flex-end; }
+form.add .btn, .log-add .btn { min-height: 40px; }
+input[type="date"], input[type="time"] { min-width: 0; min-height: 40px; }
+.log-add .fld-inline { flex: 0 0 auto; }
+.log-add .fld-inline input { width: 128px; }
+.seg { display: inline-flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: none; white-space: nowrap; }
+.fld > input, .fld > select { min-height: 40px; height: 40px; padding-top: 0; padding-bottom: 0; }
+.seg.chips { flex-wrap: wrap; overflow: visible; border: 0; padding: 0; gap: 6px; background: transparent; }
+.seg.chips button { border: 1.5px solid var(--line); padding: 5px 12px; }
+.seg.chips button[aria-pressed="true"] { border-color: var(--ink); }
+@media (max-width: 720px) {
+  form.add > input[type="text"] { flex-basis: 100%; }
+  form.add > .fld { flex: 1 1 140px; }
 }
 </style>
 
@@ -1204,11 +1228,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
       <section class="sheet">
         <form class="add" data-form="task">
           <input type="text" id="task-title" name="title" placeholder="What needs doing?" aria-label="Task" required autocomplete="off">
-          <input type="date" id="task-due" name="due" aria-label="Due date">
-          <select id="task-priority" name="priority" aria-label="Priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+          <label class="fld"><span>Due date (optional)</span><input type="date" id="task-due" name="due"></label>
+          <label class="fld"><span>Priority</span><select id="task-priority" name="priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select></label>
           <button class="btn primary" type="submit">Add task</button>
         </form>
-        <div class="seg" role="group" aria-label="Filter tasks" style="margin-bottom:8px">
+        <div class="seg chips" role="group" aria-label="Filter tasks" style="margin-bottom:8px">
           ${Object.keys(filters).map(k => `<button type="button" data-filter="${k}" aria-pressed="${ui.taskFilter === k}">${labels[k]} <span class="mono">${count(k)}</span></button>`).join("")}
         </div>
         ${list.length ? `<ul class="rows">${list.map(taskRow).join("")}</ul>` : `<p class="empty">No tasks here.</p>`}
@@ -1246,9 +1270,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
       <section class="sheet" style="margin-bottom:16px">
         <form class="add" data-form="event" style="margin:0">
           <input type="text" id="event-title" name="title" placeholder="Event, e.g. Coffee with Niamh" aria-label="Event" required autocomplete="off">
-          <input type="date" id="event-date" name="date" aria-label="Date" value="${ymd(ui.weekOffset ? start : new Date())}" required>
-          <input type="time" id="event-time" name="time" aria-label="Time (optional)">
-          <select id="event-remind" name="remind" aria-label="Reminder">${REMIND_OPTS.map(([v, l]) => `<option value="${v}" ${v === "15" ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <label class="fld"><span>Date</span><input type="date" id="event-date" name="date" value="${ymd(ui.weekOffset ? start : new Date())}" required></label>
+          <label class="fld"><span>Time (optional)</span><input type="time" id="event-time" name="time"></label>
+          <label class="fld"><span>Reminder</span><select id="event-remind" name="remind">${REMIND_OPTS.map(([v, l]) => `<option value="${v}" ${v === "15" ? "selected" : ""}>${l}</option>`).join("")}</select></label>
           <button class="btn primary" type="submit">Add event</button>
         </form>
       </section>
@@ -1276,7 +1300,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
         <section class="sheet"><h2>Goals <small>${S.goals.length}</small></h2>
           <form class="add" data-form="goal">
             <input type="text" id="goal-title" name="title" placeholder="A goal, e.g. Learn conversational Spanish" aria-label="Goal" required autocomplete="off">
-            <input type="date" id="goal-target" name="target" aria-label="Target date (optional)">
+            <label class="fld"><span>Target date (optional)</span><input type="date" id="goal-target" name="target"></label>
             <button class="btn primary" type="submit">Add goal</button>
           </form>
           ${S.goals.length ? S.goals.map(g => { const p = goalPct(g); return `<div class="goal">
@@ -1406,7 +1430,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
           <input type="checkbox" class="check" data-daily-toggle="${r.id}" ${r.on ? "checked" : ""} aria-label="${r.on ? "Turn off" : "Turn on"}: ${esc(r.text)}">
           <span class="time">${esc(r.time)}</span><div class="row-main">${esc(r.text)}<div class="row-meta"><span class="pill">${DAYS_LABEL[r.days] || "Every day"}</span><span class="pill">opens ${esc(r.link === "log" ? "Daily log" : r.link)}</span></div></div>${delBtn("reminders", r.id, r.text)}</div>`).join("")}</div>` : '<p class="empty">No daily reminders.</p>'}
       <form class="add" data-form="daily" style="margin:10px 0 0">
-        <input type="time" id="daily-time" name="time" value="21:00" aria-label="Time" required style="width:118px;flex:none">
+        <label class="fld" style="flex:none"><span>Time</span><input type="time" id="daily-time" name="time" value="21:00" required style="width:118px"></label>
         <input type="text" id="daily-text" name="text" placeholder="e.g. Plan tomorrow's top 3" aria-label="Reminder text" required autocomplete="off">
         <select id="daily-days" name="days" aria-label="Which days"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select>
         <select id="daily-link" name="link" aria-label="Opens"><option value="log">Opens Daily log</option><option value="today">Opens Today</option><option value="tasks">Opens Tasks</option><option value="habits">Opens Habits</option><option value="money">Opens Money</option></select>
@@ -1535,7 +1559,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
           <form class="log-add" data-form="log" data-area="${a}">
             <select id="log-kind-${a}" name="kind" aria-label="Entry type"><option value="note">Note</option><option value="todo">Follow-up</option></select>
             <input type="text" id="log-text-${a}" name="text" placeholder="${a === "work" ? "What happened? e.g. Met Pat re Q1 targets" : "e.g. Booked NCT for the 12th"}" aria-label="Add to ${AREAS[a]} log" autocomplete="off">
-            <input type="time" id="log-remind-${a}" name="remind" aria-label="Remind me at (optional)" title="Remind me at (optional)">
+            <label class="fld fld-inline"><span>Remind me at</span><input type="time" id="log-remind-${a}" name="remind"></label>
             <button class="btn primary" type="submit">Add</button>
           </form>
           ${entries.length ? `<ul class="entries">${entries.map(entryRow).join("")}</ul>` : `<p class="empty">${D === today ? "Nothing logged yet today. Notes get the current time automatically." : "Nothing logged this day."}</p>`}
