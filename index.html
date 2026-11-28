@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2b55c9">
+<meta name="theme-color" content="#fdf6ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1a2b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Daybook">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,39 +17,55 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=DM+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: a planner with a sticky tab bar (bottom on phones), each view a set of quiet sheets on a cool paper ground. */
+/* Layout: a calm, rounded planner. Soft warm ground, white cards that float on gentle shadows, pill controls,
+   one sunny accent for actions, blue for work and green for home. Tab bar sits at the bottom on phones. */
 :root {
-  --bg: #eef1f4;
+  --bg: #fdf6ee;
   --sheet: #ffffff;
-  --ink: #17202b;
-  --muted: #5b6878;
-  --line: #d6dce4;
-  --accent: #2b55c9;
-  --accent-soft: #e2e9fb;
-  --good: #1f8a5b;
-  --good-soft: #dcf2e7;
-  --warn: #b5590f;
-  --warn-soft: #fbe9d9;
-  --bad: #b8283b;
-  --bad-soft: #f8dfe3;
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius: 10px;
+  --field: #f8f0e7;
+  --ink: #2e2a36;
+  --muted: #6f6879;
+  --line: #efe4d8;
+  --accent: #f26b1d;
+  --accent-ink: #ffffff;
+  --accent-soft: #ffe7d6;
+  --work: #4a78e0;
+  --work-soft: #e3ebfd;
+  --good: #2e9a62;
+  --good-soft: #dcf3e6;
+  --warn: #b86a00;
+  --warn-soft: #fff0d4;
+  --bad: #d43d4b;
+  --bad-soft: #fde3e5;
+  --hero: #ffe2c6;
+  --hero-ink: #3a2a1e;
+  --sun: #ff9a3c;
+  --sun-2: #ffc53d;
+  --hill: #f6b98a;
+  --moon: #ffe7a8;
+  --shadow: 0 1px 2px rgb(76 48 20 / 0.05), 0 8px 24px rgb(76 48 20 / 0.07);
+  --font-display: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Nunito Sans", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 20px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #11161d; --sheet: #19212b; --ink: #e6ebf1; --muted: #93a0b0; --line: #2b3542;
-    --accent: #7c9cf5; --accent-soft: #243256; --good: #4cc48d; --good-soft: #1b3a2d;
-    --warn: #f0a35c; --warn-soft: #3d2b1b; --bad: #f27688; --bad-soft: #43212a; color-scheme: dark;
+    --bg: #1c1a2b; --sheet: #26233a; --field: #302c47; --ink: #f4effa; --muted: #aaa3bd; --line: #393452;
+    --accent: #ff8c4a; --accent-ink: #1c1a2b; --accent-soft: #46302b; --work: #8eabff; --work-soft: #2c3459;
+    --good: #5fd39a; --good-soft: #1f3b31; --warn: #ffc069; --warn-soft: #403422; --bad: #ff7b88; --bad-soft: #47262f;
+    --hero: #2f2a4f; --hero-ink: #f4effa; --sun: #ff9a3c; --sun-2: #ffc53d; --hill: #4a3f73; --moon: #ffe7a8;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.25); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #11161d; --sheet: #19212b; --ink: #e6ebf1; --muted: #93a0b0; --line: #2b3542;
-  --accent: #7c9cf5; --accent-soft: #243256; --good: #4cc48d; --good-soft: #1b3a2d;
-  --warn: #f0a35c; --warn-soft: #3d2b1b; --bad: #f27688; --bad-soft: #43212a; color-scheme: dark;
+  --bg: #1c1a2b; --sheet: #26233a; --field: #302c47; --ink: #f4effa; --muted: #aaa3bd; --line: #393452;
+  --accent: #ff8c4a; --accent-ink: #1c1a2b; --accent-soft: #46302b; --work: #8eabff; --work-soft: #2c3459;
+  --good: #5fd39a; --good-soft: #1f3b31; --warn: #ffc069; --warn-soft: #403422; --bad: #ff7b88; --bad-soft: #47262f;
+  --hero: #2f2a4f; --hero-ink: #f4effa; --sun: #ff9a3c; --sun-2: #ffc53d; --hill: #4a3f73; --moon: #ffe7a8;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.25); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
@@ -390,6 +407,82 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ---------- calm theme: shapes and surfaces (overrides the base rules above) ---------- */
+body { font-size: 15.5px; letter-spacing: 0.005em; }
+h1 { font-weight: 800; letter-spacing: -0.015em; }
+h2 { font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-weight: 700; }
+.eyebrow { font-family: var(--font-body); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; }
+header.top { border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+.brand { font-weight: 800; letter-spacing: -0.01em; }
+.brand-mark { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--sun-2), var(--sun) 70%); color: transparent; }
+nav.tabs a { border-radius: 999px; font-weight: 600; padding: 7px 14px; }
+nav.tabs a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.sheet, .day, .mday, .sday { border: 0; box-shadow: var(--shadow); border-radius: var(--radius); }
+.sheet { padding: 22px; }
+.sday, .mday { border-radius: 14px; }
+.day.is-today, .mday.is-today, .sday[aria-current="date"] { box-shadow: var(--shadow), inset 0 0 0 2px var(--accent); }
+.sday[aria-current="date"] { background: var(--accent-soft); }
+.sday.is-today .n { color: var(--accent); }
+.banner { border-radius: var(--radius); background: var(--work-soft); }
+.btn { border-radius: 999px; border: 0; background: var(--field); font-weight: 700; padding: 7px 16px; }
+.btn:hover { background: var(--line); border-color: transparent; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.05); background: var(--accent); }
+.btn.small { padding: 4px 12px; }
+.btn.danger { background: var(--bad-soft); }
+.seg { border: 0; background: var(--field); border-radius: 999px; padding: 3px; }
+.seg button { border-radius: 999px; font-weight: 700; }
+.seg button[aria-pressed="true"] { box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
+input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea, .toolbar input[type="search"], .budget-list input, .step-add input {
+  background: var(--field); border: 1.5px solid transparent; border-radius: 14px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+.check { border-radius: 50%; border: 2px solid var(--line); width: 22px; height: 22px; background: var(--sheet); }
+.check:hover { border-color: var(--good); }
+.check:checked { background: var(--good); border-color: var(--good); }
+.dot { border-radius: 50%; border: 2px solid var(--line); background: var(--sheet); width: 32px; height: 32px; }
+.dot.on { background: var(--good); border-color: var(--good); }
+.pill { border-radius: 999px; font-family: var(--font-body); font-weight: 700; font-size: 0.72rem; padding: 2px 9px; }
+.pill.today, .pill.ex { background: var(--accent-soft); color: var(--accent); }
+.time { font-family: var(--font-mono); color: var(--accent); }
+.dot-work, .dot-work { background: var(--work); }
+.chip-work { background: var(--work-soft); color: var(--work); }
+.area-title i { border-radius: 50%; }
+.ev { background: var(--work-soft); border-radius: 10px; }
+.ev.task { background: var(--field); }
+.bar { background: var(--accent); }
+.mcol .b { background: var(--accent-soft); border-radius: 8px 8px 0 0; }
+.mcol[aria-pressed="true"] .b { background: var(--accent); }
+.progress, .yearbar .track { height: 8px; border-radius: 999px; }
+.progress > div { border-radius: 999px; }
+.drop { border-radius: var(--radius); border-color: var(--line); background: var(--field); }
+.remind-bar { background: var(--warn-soft); }
+.mention { border-radius: 999px; padding: 0 7px; background: var(--work-soft); color: var(--work); font-weight: 700; }
+.icon-btn, .bell-btn { border-radius: 999px; }
+.toast { border-radius: 999px; padding: 10px 20px; font-weight: 600; box-shadow: var(--shadow); }
+ul.rows li, .goal, .daily-row, .habit-chip, .fu-list li, .entries li, .habit-table th, .habit-table td, .tx td { border-color: var(--line); }
+
+/* greeting card on Today */
+.today-head { position: relative; overflow: hidden; background: var(--hero); color: var(--hero-ink); border-radius: 28px; padding: 26px 28px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; }
+.today-head .muted, .today-head .eyebrow { color: var(--hero-ink); opacity: 0.75; }
+.today-head > div:first-child { min-width: 0; }
+.today-head h1 { font-size: 2.3rem; }
+.hero-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.hero-art { width: 170px; height: 112px; display: block; }
+.yearbar .track { background: rgb(255 255 255 / 0.55); }
+.yearbar .fill { background: var(--accent); border-radius: 999px; }
+@media (max-width: 720px) {
+  .today-head { padding: 20px; grid-template-columns: 1fr; }
+  .today-head h1 { font-size: 1.8rem; }
+  .hero-side { flex-direction: row-reverse; justify-content: space-between; align-items: center; }
+  .hero-art { width: 120px; height: 80px; }
+  nav.tabs a[aria-current="page"] { background: var(--accent-soft); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art .float { animation: hero-float 6s ease-in-out infinite; transform-origin: center; }
+  @keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+}
 </style>
 
 <header class="top">
@@ -979,6 +1072,16 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
   }
 
   // ---------- views ----------
+  // A small scene for the greeting card: rising sun, high sun over hills, or moon and stars.
+  function heroArt(hour) {
+    const f = v => `style="fill:var(${v})"`;
+    const hills = `<path d="M0 112 C30 78 62 76 92 96 C116 80 146 78 170 92 L170 112 Z" ${f("--hill")} opacity="0.9"/><path d="M0 112 C40 92 80 92 120 106 C140 100 158 100 170 104 L170 112 Z" ${f("--sun")} opacity="0.35"/>`;
+    let sky;
+    if (hour < 12) sky = `<g class="float"><circle cx="70" cy="74" r="34" ${f("--sun-2")}/><circle cx="70" cy="74" r="24" ${f("--sun")}/></g><circle cx="128" cy="30" r="6" ${f("--sun-2")} opacity="0.6"/><circle cx="146" cy="48" r="3.5" ${f("--sun-2")} opacity="0.5"/>`;
+    else if (hour < 18) sky = `<g class="float"><circle cx="112" cy="40" r="30" ${f("--sun-2")}/><circle cx="112" cy="40" r="20" ${f("--sun")}/></g><circle cx="40" cy="30" r="5" ${f("--sun-2")} opacity="0.6"/>`;
+    else sky = `<g class="float"><circle cx="112" cy="40" r="26" ${f("--moon")}/><circle cx="124" cy="32" r="22" ${f("--hero")}/></g>${[[34, 26, 3], [60, 48, 2], [150, 70, 2.5], [80, 18, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${f("--moon")}/>`).join("")}`;
+    return `<svg class="hero-art" viewBox="0 0 170 112" aria-hidden="true">${sky}${hills}</svg>`;
+  }
   function viewToday() {
     const now = new Date(), today = todayStr();
     const doy = dayOfYear(now), diy = daysInYear(now.getFullYear());
@@ -992,7 +1095,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       <div class="today-head">
         <div><div class="eyebrow">${esc(fmtLong(now))} · Week ${isoWeek(now)}</div><h1>${greet}.</h1>
           <p class="muted" style="margin:4px 0 0">${openTasks ? `${openTasks} task${openTasks > 1 ? "s" : ""} to do today` : "Nothing due today"} · ${events.length} event${events.length === 1 ? "" : "s"} · ${habitsDone}/${S.habits.length} habits done</p></div>
-        <div class="yearbar"><div class="eyebrow">Day ${doy} of ${diy}</div><div class="track"><div class="fill" style="width:${(doy / diy * 100).toFixed(1)}%"></div></div></div>
+        <div class="hero-side">${heroArt(hour)}<div class="yearbar"><div class="eyebrow">Day ${doy} of ${diy}</div><div class="track"><div class="fill" style="width:${(doy / diy * 100).toFixed(1)}%"></div></div></div></div>
       </div>
       ${suggestionsPanel()}
       <div class="grid grid-3">
