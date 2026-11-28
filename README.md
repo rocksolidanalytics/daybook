@@ -12,6 +12,8 @@ To use it on your phone, open the GitHub Pages address and choose **Add to Home 
 
 - **Daily log** with Day, Month and People views. Mention people with `@Name` to see when you last talked, with optional nudges.
 - **Routines** for things you do every so often (groceries, cleaning, haircuts). Daybook learns your usual rhythm from ticks, your log and your bank spending, and nudges you when one is due. Daily habits live here too.
-- **Money**: import CSV bank statements, automatic categories, budgets and monthly trends.
+- **Money plan**: safe to spend until payday, monthly allowances that refill on payday (with pace), this week's spending ring, every bill and payment coming up with a projected balance, yearly costs with a monthly set-aside, and bills spotted automatically in your statements. Can import bills and allowances from the older Expenditure_App backup.
+- **Money spending**: import CSV bank statements (the balance column updates your balance), automatic categories and monthly trends.
+- **Quick add**: a + button on every screen for a note, task, spend or reminder.
 - **Reminders** for events, log entries and daily check-ins.
 - **Found in your Gmail**: a morning Claude scheduled task adds appointments and bookings from Gmail for you to review. See [docs/gmail-routine.md](docs/gmail-routine.md).
