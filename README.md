@@ -10,7 +10,7 @@ To use it on your phone, open the GitHub Pages address and choose **Add to Home 
 
 ## Features
 
-- **Daily log** with Day, Month and People views. Mention people with `@Name` to see when you last talked, with optional nudges.
+- **Daily log** with Day, Month, Topics and People views. File notes under colour-coded topics (projects or stakeholders) by picking one or typing `#Topic`; the Topics board shows one card per topic with open follow-ups and recent notes, and the day view can group notes by topic. Mention people with `@Name` to see when you last talked, with optional nudges.
 - **Routines** for things you do every so often (groceries, cleaning, haircuts). Daybook learns your usual rhythm from ticks, your log and your bank spending, and nudges you when one is due. Daily habits live here too.
 - **Money plan**: safe to spend until payday, monthly allowances that refill on payday (with pace), this week's spending ring, every bill and payment coming up with a projected balance, yearly costs with a monthly set-aside, and bills spotted automatically in your statements. Can import bills and allowances from the older Expenditure_App backup.
 - **Money spending**: import CSV bank statements (the balance column updates your balance), automatic categories and monthly trends.

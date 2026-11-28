@@ -660,6 +660,49 @@ body.quick-open { overflow: hidden; }
 .fld > input, .fld > select, .fld > textarea { flex: none !important; }
 .money-hero { border: 1px solid #2a2a2a; }
 @media (max-width: 720px) { .money-hero .mh-sum { grid-template-columns: 1fr 1fr; } }
+
+/* topics */
+:root { --tc-blue: #2347e6; --tc-green: #1d7a45; --tc-orange: #c9650f; --tc-pink: #c2407e; --tc-purple: #6b46c1; --tc-teal: #0f7c86; --tc-red: #d9452a; --tc-yellow: #a87b00; --tc-grey: #6b665e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tc-blue: #8ea2ff; --tc-green: #5cc98a; --tc-orange: #ffa257; --tc-pink: #f28bbd; --tc-purple: #b49cff; --tc-teal: #4fc3cc; --tc-red: #ff8a6a; --tc-yellow: #f4c21d; --tc-grey: #a39d93; } }
+:root[data-theme="dark"] { --tc-blue: #8ea2ff; --tc-green: #5cc98a; --tc-orange: #ffa257; --tc-pink: #f28bbd; --tc-purple: #b49cff; --tc-teal: #4fc3cc; --tc-red: #ff8a6a; --tc-yellow: #f4c21d; --tc-grey: #a39d93; }
+.t-blue { --tc: var(--tc-blue); } .t-green { --tc: var(--tc-green); } .t-orange { --tc: var(--tc-orange); } .t-pink { --tc: var(--tc-pink); } .t-purple { --tc: var(--tc-purple); }
+.t-teal { --tc: var(--tc-teal); } .t-red { --tc: var(--tc-red); } .t-yellow { --tc: var(--tc-yellow); } .t-grey { --tc: var(--tc-grey); } .t-none { --tc: var(--line); }
+.tchip { display: inline-block; border: 0; border-radius: 999px; padding: 0 8px; font: inherit; font-weight: 600; font-size: 0.86em; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); cursor: pointer; }
+.tchip:hover { background: color-mix(in srgb, var(--tc) 24%, transparent); }
+.entries li.has-topic { box-shadow: inset 3px 0 0 var(--tc); padding-left: 10px; border-radius: 2px; }
+.tdot { background: var(--tc) !important; }
+.topic-pick { max-width: 150px; }
+.tgroup { border-radius: 12px; border-left: 4px solid var(--tc); background: color-mix(in srgb, var(--tc) 6%, transparent); padding: 8px 12px 4px; margin-bottom: 10px; }
+.tgroup .entries li.has-topic { box-shadow: none; padding-left: 0; }
+.tgroup-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+.tgroup-name { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--tc); cursor: pointer; }
+.t-none .tgroup-name { color: var(--muted); cursor: default; }
+.btn.on { background: var(--ink); color: var(--bg); }
+.tboard { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.tcard { background: var(--sheet); border: 1px solid var(--line); border-top: 6px solid var(--tc); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tcard.is-open { grid-column: 1 / -1; }
+.tcard-head { display: flex; gap: 10px; align-items: flex-start; }
+.tcard-title { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; font-weight: 800; letter-spacing: -0.02em; font-size: 1.15rem; }
+.tcard-title:hover { color: var(--tc); }
+.tcard-sec .eyebrow { margin-bottom: 4px; color: var(--tc); }
+.tnotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tnotes li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; font-size: 0.92rem; overflow-wrap: anywhere; }
+.tdate { border: 0; background: none; padding: 0; font: inherit; font-size: 0.78rem; color: var(--muted); text-align: left; cursor: pointer; padding-top: 2px; }
+.tdate:hover { color: var(--ink); text-decoration: underline; }
+.done-txt { text-decoration: line-through; color: var(--muted); }
+.tcard-add { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.tcard-add input[type="text"] { flex: 1 1 140px; min-width: 0; }
+.topic-form { display: flex; flex-direction: column; gap: 10px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { position: relative; cursor: pointer; }
+.swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.swatch span[aria-hidden] { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--tc); border: 3px solid var(--sheet); box-shadow: 0 0 0 1.5px var(--line); }
+.swatch input:checked + span[aria-hidden] { box-shadow: 0 0 0 2.5px var(--ink); }
+.swatch input:focus-visible + span[aria-hidden] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.entries li { grid-template-columns: 46px 20px minmax(0, 1fr) auto auto; gap: 6px; }
+@media (max-width: 720px) { .entries li { grid-template-columns: 40px 20px minmax(0, 1fr) auto auto; } }
 </style>
 
 <header class="top">
@@ -712,10 +755,11 @@ body.quick-open { overflow: hidden; }
   };
 
   // ---------- state ----------
-  const KINDS = ["tasks", "habits", "events", "goals", "notes", "transactions", "log", "routines", "bills"];
+  const KINDS = ["tasks", "habits", "events", "goals", "notes", "transactions", "log", "routines", "bills", "topics"];
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   function sample() {
     const t = new Date(), d = n => ymd(addDays(t, n));
+    const TP = { launch: uid(), finance: uid(), suppliers: uid(), house: uid(), kids: uid() };
     const hist = (pattern) => { const o = {}; pattern.forEach((on, i) => { if (on) o[d(-i - 1)] = true; }); return o; };
     return {
       tasks: [
@@ -752,6 +796,13 @@ body.quick-open { overflow: hidden; }
         { id: uid(), title: "Gift ideas", body: "Mam: the cookbook from the market\nDad: new gardening gloves\nCiara: concert tickets?", updated: Date.now() - 864e5 * 2, ex: true },
         { id: uid(), title: "Things to look into", body: "- Cheaper phone plan\n- Evening pottery class\n- Weekend trip to Galway in spring", updated: Date.now() - 864e5 * 5, ex: true },
       ],
+      topics: [
+        { id: TP.launch, name: "Q1 Launch", color: "blue", area: "work", ex: true },
+        { id: TP.finance, name: "Finance", color: "green", area: "work", ex: true },
+        { id: TP.suppliers, name: "Suppliers", color: "orange", area: "work", ex: true },
+        { id: TP.house, name: "House", color: "teal", area: "life", ex: true },
+        { id: TP.kids, name: "Kids", color: "pink", area: "life", ex: true },
+      ],
       transactions: sampleTransactions(),
       routines: [
         { id: uid(), name: "Big grocery shop", area: "life", every: null, done: [], match: "", cat: "Groceries", min: 50, nudge: true, ex: true },
@@ -761,13 +812,13 @@ body.quick-open { overflow: hidden; }
         { id: uid(), name: "Send weekly status update", area: "work", every: 7, done: [d(-5)], match: "status update", cat: "", min: null, nudge: true, ex: true },
       ],
       log: [
-        { id: uid(), date: d(-1), area: "work", time: "09:15", text: "Sprint planning: agreed to ship the reporting page by Friday", kind: "note", ex: true },
-        { id: uid(), date: d(-1), area: "work", time: "11:40", text: "Send @Orla the updated budget figures", kind: "todo", done: false, remindAt: d(0) + "T14:00", ex: true },
-        { id: uid(), date: d(-1), area: "life", time: "19:05", text: "Boiler making a noise again. Ring the plumber", kind: "todo", done: false, ex: true },
-        { id: uid(), date: d(0), area: "work", time: "09:05", text: "Inbox cleared. 3 invoices waiting on approval", kind: "note", ex: true },
-        { id: uid(), date: d(0), area: "work", time: "10:30", text: "Call with @Declan at the supplier about the delayed delivery. New date is the 4th", kind: "note", ex: true },
-        { id: uid(), date: d(0), area: "work", time: "10:45", text: "Update the project tracker with the new delivery date", kind: "todo", done: true, doneDate: d(0), ex: true },
-        { id: uid(), date: d(0), area: "life", time: "08:10", text: "Bins go out tonight (recycling week)", kind: "todo", done: false, ex: true },
+        { id: uid(), date: d(-1), area: "work", time: "09:15", text: "Sprint planning: agreed to ship the reporting page by Friday #Q1-Launch", kind: "note", topic: TP.launch, ex: true },
+        { id: uid(), date: d(-1), area: "work", time: "11:40", text: "Send @Orla the updated budget figures", kind: "todo", topic: TP.finance, done: false, remindAt: d(0) + "T14:00", ex: true },
+        { id: uid(), date: d(-1), area: "life", time: "19:05", text: "Boiler making a noise again. Ring the plumber", kind: "todo", topic: TP.house, done: false, ex: true },
+        { id: uid(), date: d(0), area: "work", time: "09:05", text: "Inbox cleared. 3 invoices waiting on approval #Finance", kind: "note", topic: TP.finance, ex: true },
+        { id: uid(), date: d(0), area: "work", time: "10:30", text: "Call with @Declan at the supplier about the delayed delivery. New date is the 4th", kind: "note", topic: TP.suppliers, ex: true },
+        { id: uid(), date: d(0), area: "work", time: "10:45", text: "Update the project tracker with the new delivery date", kind: "todo", topic: TP.launch, done: true, doneDate: d(0), ex: true },
+        { id: uid(), date: d(0), area: "life", time: "08:10", text: "Bins go out tonight (recycling week)", kind: "todo", topic: TP.house, done: false, ex: true },
         { id: uid(), date: d(-3), area: "life", time: "20:15", text: "Rang @Mam about Sunday dinner. @Ciara is coming too", kind: "note", ex: true },
         { id: uid(), date: d(-9), area: "life", time: "13:00", text: "Lunch with @Ciara in town", kind: "note", ex: true },
       ],
@@ -991,7 +1042,7 @@ body.quick-open { overflow: hidden; }
   let lastSynced = {};         // docId -> canonical JSON the cloud holds
   let flushTimer = null, flushing = false, flushAgain = false, remoteWaiting = null;
   const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
-  const CORE_KEYS = ["tasks", "habits", "events", "goals", "imports", "rules", "budgets", "settings", "reminders", "fired", "people", "routines", "bills", "plan"];
+  const CORE_KEYS = ["tasks", "habits", "events", "goals", "imports", "rules", "budgets", "settings", "reminders", "fired", "people", "routines", "bills", "plan", "topics"];
   function shard(s) {
     const out = { core: {} };
     CORE_KEYS.forEach(k => { out.core[k] = s[k]; });
@@ -1618,16 +1669,99 @@ body.quick-open { overflow: hidden; }
     return S.log.filter(e => e.kind === "todo" && !e.done && e.date < beforeDate && areas.includes(e.area)).sort((a, b) => a.date.localeCompare(b.date) || logSort(a, b));
   }
   function entryRow(e) {
-    const todo = e.kind === "todo";
-    return `<li class="${todo && e.done ? "done" : ""}">
+    const todo = e.kind === "todo", tp = topicById(e.topic);
+    return `<li class="${todo && e.done ? "done" : ""} ${tp ? `has-topic t-${tp.color}` : ""}">
       <span class="time">${esc(e.time || "")}</span>
       ${todo ? `<input type="checkbox" class="check" data-log-done="${e.id}" ${e.done ? "checked" : ""} aria-label="Mark follow-up done">` : '<span class="bullet" aria-hidden="true"></span>'}
-      <div class="txt">${withMentions(esc(e.text))} ${exPill(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
+      <div class="txt">${entryHtml(e, { hideOwn: !!S.settings.logGroup })} ${exPill(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
         ${ui.remindEdit === "fu:" + e.id ? `<form class="remind-edit" data-form="entry-remind" data-id="${e.id}"><span class="muted" style="font-size:.8rem">Remind me</span><input type="date" id="re-date-${e.id}" name="date" value="${esc((e.remindAt || "").split("T")[0] || e.date)}" aria-label="Reminder date"><input type="time" id="re-time-${e.id}" name="time" value="${esc((e.remindAt || "").split("T")[1] || "")}" aria-label="Reminder time" required><button class="btn small primary" type="submit">Set</button>${e.remindAt ? `<button class="btn small" type="button" data-clear-remind="${e.id}">Remove</button>` : ""}<button class="btn small" type="button" data-remind-cancel>Cancel</button></form>` : ""}</div>
       <button class="bell-btn ${e.remindAt ? "on" : ""}" data-entry-remind="${e.id}" aria-label="${e.remindAt ? "Change reminder" : "Add a reminder"}" title="${e.remindAt ? "Change reminder" : "Remind me"}">${BELL}</button>
       ${delBtn("log", e.id, e.text)}</li>`;
   }
 
+
+  // ---------- topics: colour-coded projects and stakeholders for log notes ----------
+  const TOPIC_COLORS = [["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["pink", "Pink"], ["purple", "Purple"], ["teal", "Teal"], ["red", "Red"], ["yellow", "Yellow"], ["grey", "Grey"]];
+  const HASH_RE = /(^|[\s(\[,;:])#([A-Za-z][A-Za-z0-9_-]{0,30})/g;
+  const topicSlug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const topicById = id => id ? S.topics.find(t => t.id === id) : null;
+  const topicByTag = tag => S.topics.find(t => topicSlug(t.name) === topicSlug(tag));
+  function nextTopicColor() { const used = S.topics.filter(t => !t.archived).map(t => t.color); return (TOPIC_COLORS.find(([c]) => !used.includes(c)) || TOPIC_COLORS[S.topics.length % TOPIC_COLORS.length])[0]; }
+  function topicsFromText(text, area) {
+    let first = null, m; HASH_RE.lastIndex = 0;
+    while ((m = HASH_RE.exec(text))) {
+      let t = topicByTag(m[2]);
+      if (!t) { t = { id: uid(), name: m[2].replace(/[-_]+/g, " ").slice(0, 40), color: nextTopicColor(), area: area || "work" }; S.topics.push(t); }
+      if (!first) first = t.id;
+    }
+    return first;
+  }
+  function entryHtml(e, opts) {
+    let html = withMentions(esc(e.text), opts && opts.plain);
+    let shownOwn = false;
+    html = html.replace(HASH_RE, (m, pre, tag) => { const t = topicByTag(tag); if (!t) return m; if (t.id === e.topic) shownOwn = true; return opts && opts.plain ? `${pre}<span class="tchip t-${t.color}">#${tag}</span>` : `${pre}<button type="button" class="tchip t-${t.color}" data-topic="${t.id}">#${tag}</button>`; });
+    const own = topicById(e.topic);
+    if (own && !shownOwn && !(opts && opts.hideOwn)) html += opts && opts.plain ? ` <span class="tchip t-${own.color}">#${esc(own.name)}</span>` : ` <button type="button" class="tchip t-${own.color}" data-topic="${own.id}">#${esc(own.name)}</button>`;
+    return html;
+  }
+  const topicOptions = (area, sel) => {
+    const list = S.topics.filter(t => !t.archived).sort((a, b) => (a.area === area ? 0 : 1) - (b.area === area ? 0 : 1) || a.name.localeCompare(b.name));
+    return `<option value="">No topic</option>${list.map(t => `<option value="${t.id}" ${sel === t.id ? "selected" : ""}>${esc(t.name)}${t.area !== area ? ` (${t.area === "work" ? "Work" : "Home"})` : ""}</option>`).join("")}`;
+  };
+  function swatches(name, sel, idp) {
+    return `<div class="swatches" role="radiogroup" aria-label="Colour">${TOPIC_COLORS.map(([c, l]) => `<label class="swatch t-${c}" title="${l}"><input type="radio" name="${name}" value="${c}" id="${idp}-${c}" ${sel === c ? "checked" : ""}><span aria-hidden="true"></span><span class="sr">${l}</span></label>`).join("")}</div>`;
+  }
+  function topicsView(areas) {
+    const today = todayStr();
+    const list = S.topics.filter(t => !t.archived && areas.includes(t.area)).map(t => {
+      const entries = S.log.filter(e => e.topic === t.id).sort((a, b) => b.date.localeCompare(a.date) || (b.time || "").localeCompare(a.time || ""));
+      const open = entries.filter(e => e.kind === "todo" && !e.done);
+      return { t, entries, open, last: entries[0] ? entries[0].date : null };
+    }).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.t.name.localeCompare(b.t.name));
+    const openId = ui.topicOpen;
+    const card = ({ t, entries, open, last }) => {
+      const recent = entries.filter(e => !(e.kind === "todo" && !e.done));
+      const shown = openId === t.id ? recent : recent.slice(0, 4);
+      return `<article class="tcard t-${t.color} ${openId === t.id ? "is-open" : ""}" id="topic-${t.id}">
+        <div class="tcard-head">
+          <div class="row-main"><h3><button type="button" class="tcard-title" data-topic-open="${t.id}">${esc(t.name)}</button> ${exPill(t)}</h3>
+            <div class="row-meta"><span class="pill ${t.area === "work" ? "chip-work" : "chip-life"}">${t.area === "work" ? "Work" : "Home"}</span><span class="pill">${entries.length} note${entries.length === 1 ? "" : "s"}</span>${open.length ? `<span class="pill high">${open.length} open</span>` : ""}${last ? `<span class="pill">${esc(relDay(last))}</span>` : ""}</div></div>
+          <button class="btn small" data-topic-edit="${t.id}">${ui.topicEdit === t.id ? "Close" : "Edit"}</button>
+        </div>
+        ${ui.topicEdit === t.id ? `<form class="topic-form" data-form="topic-edit" data-id="${t.id}">
+          <div class="fld-row"><label class="fld"><span>Name</span><input type="text" id="te-${t.id}-name" name="name" value="${esc(t.name)}" required></label>
+          <label class="fld"><span>Area</span><select id="te-${t.id}-area" name="area"><option value="work" ${t.area === "work" ? "selected" : ""}>Work</option><option value="life" ${t.area === "life" ? "selected" : ""}>Home &amp; life</option></select></label></div>
+          ${swatches("color", t.color, "te-" + t.id)}
+          <div class="row-actions"><button class="btn small primary" type="submit">Save</button><button class="btn small danger" type="button" data-confirm="topic-del" data-id="${t.id}">Delete topic</button></div>
+          <p class="muted" style="font-size:.8rem;margin:0">Deleting a topic keeps its notes; they just lose the colour.</p></form>` : ""}
+        ${open.length ? `<div class="tcard-sec"><div class="eyebrow">Open follow-ups</div><ul class="fu-list">${open.map(e => `<li><input type="checkbox" class="check" data-log-done="${e.id}" aria-label="Mark done: ${esc(e.text)}"><div class="row-main">${entryHtml(e, { hideOwn: true })}<div class="muted" style="font-size:.75rem">${esc(relDay(e.date))}${e.remindAt ? ` · reminder ${esc(remindWhen(e.remindAt))}` : ""}</div></div></li>`).join("")}</ul></div>` : ""}
+        <div class="tcard-sec"><div class="eyebrow">${openId === t.id ? "All notes" : "Recent"}</div>
+          ${shown.length ? `<ul class="tnotes">${shown.map(e => `<li><button type="button" class="tdate" data-goto-log="${e.date}">${esc(fmtShort(e.date))}</button><div class="row-main ${e.done ? "done-txt" : ""}">${entryHtml(e, { hideOwn: true })}</div></li>`).join("")}</ul>` : '<p class="empty" style="padding:4px 0">No notes yet.</p>'}
+          ${recent.length > 4 ? `<button class="btn small" data-topic-open="${t.id}" style="margin-top:6px">${openId === t.id ? "Show less" : `Show all ${recent.length}`}</button>` : ""}
+        </div>
+        <form class="tcard-add" data-form="topic-note" data-id="${t.id}">
+          <select id="tn-${t.id}-kind" name="kind" aria-label="Entry type"><option value="note">Note</option><option value="todo">Follow-up</option></select>
+          <input type="text" id="tn-${t.id}-text" name="text" placeholder="Add to ${esc(t.name)}…" aria-label="Add a note to ${esc(t.name)}" autocomplete="off">
+          <button class="btn small primary" type="submit">Add</button>
+        </form>
+      </article>`;
+    };
+    return `<p class="muted" style="margin:-6px 0 14px;font-size:.9rem">One card per project or stakeholder. Pick a topic when you add a note, or type <span class="tchip t-blue" style="cursor:default">#Topic</span> in the text and Daybook files it for you.</p>
+      ${list.length ? `<div class="tboard">${list.map(card).join("")}</div>` : '<section class="sheet"><p class="empty">No topics yet. Add one below, or type #Something in a note.</p></section>'}
+      <section class="sheet" style="margin-top:16px"><h2>New topic</h2>
+        <form class="topic-form" data-form="topic-add">
+          <div class="fld-row"><label class="fld"><span>Name</span><input type="text" id="ta-name" name="name" placeholder="e.g. Q1 Launch, Finance team, Pat (manager)" required autocomplete="off"></label>
+          <label class="fld"><span>Area</span><select id="ta-area" name="area"><option value="work">Work</option><option value="life">Home &amp; life</option></select></label></div>
+          ${swatches("color", nextTopicColor(), "ta")}
+          <div class="row-actions"><button class="btn primary" type="submit">Add topic</button></div>
+        </form></section>`;
+  }
+  function groupedEntries(entries) {
+    const groups = new Map();
+    entries.forEach(e => { const t = topicById(e.topic); const k = t ? t.id : ""; if (!groups.has(k)) groups.set(k, { t, list: [] }); groups.get(k).list.push(e); });
+    const ordered = [...groups.values()].sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1) || (a.t && b.t ? a.t.name.localeCompare(b.t.name) : 0));
+    return ordered.map(g => `<div class="tgroup ${g.t ? "t-" + g.t.color : "t-none"}"><div class="tgroup-head">${g.t ? `<button type="button" class="tgroup-name" data-topic="${g.t.id}">${esc(g.t.name)}</button>` : '<span class="tgroup-name">No topic</span>'}<span class="muted">${g.list.length}</span></div><ul class="entries">${g.list.map(entryRow).join("")}</ul></div>`).join("");
+  }
   // ---------- routines: things you do every so often ----------
   const EVERY_OPTS = [[0, "Learn from history"], [3, "Every 3 days"], [5, "Every 5 days"], [7, "Every week"], [10, "Every 10 days"], [14, "Every 2 weeks"], [21, "Every 3 weeks"], [30, "Every month"], [42, "Every 6 weeks"], [60, "Every 2 months"], [90, "Every 3 months"]];
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
@@ -1783,10 +1917,10 @@ body.quick-open { overflow: hidden; }
       const entries = S.log.filter(e => e.date === k && areas.includes(e.area)).sort(logSort);
       const notes = areas.map(a => S.dayNotes[k + "|" + a]).filter(Boolean);
       const has = entries.length || notes.length; if (has && inMonth) daysWith++;
-      const lines = [...entries.map(e => ({ t: e.text, a: e.area, todo: e.kind === "todo", done: e.done })), ...notes.map(n => ({ t: n.split("\n")[0], a: null }))];
+      const lines = [...entries.map(e => ({ t: e.text, a: e.area, todo: e.kind === "todo", done: e.done, tc: (topicById(e.topic) || {}).color })), ...notes.map(n => ({ t: n.split("\n")[0], a: null }))];
       return `<button class="mday ${inMonth ? "" : "out"} ${k === today ? "is-today" : ""} ${has ? "" : "empty"}" data-goto-log="${k}" data-to-day aria-label="${esc(fmtLong(d))}${has ? `, ${lines.length} item${lines.length > 1 ? "s" : ""}` : ""}">
         <span class="mday-head"><span class="eyebrow mday-dow">${DOW[(d.getDay() + 6) % 7]}</span><span class="n ${k === today ? "scribble" : ""}">${d.getDate()}</span>${lines.length > 3 ? `<span class="mono muted" style="font-size:.7rem;margin-left:auto">+${lines.length - 3}</span>` : ""}</span>
-        ${lines.slice(0, 3).map(l => `<span class="mline ${l.done ? "done" : ""}">${l.a ? `<i class="dot-${l.a}"></i>` : '<i class="dot-note"></i>'}${esc(l.t)}</span>`).join("")}
+        ${lines.slice(0, 3).map(l => `<span class="mline ${l.done ? "done" : ""}">${l.tc ? `<i class="tdot t-${l.tc}"></i>` : l.a ? `<i class="dot-${l.a}"></i>` : '<i class="dot-note"></i>'}${esc(l.t)}</span>`).join("")}
       </button>`;
     }).join("");
     return `<p class="muted" style="margin:-8px 0 12px;font-size:.88rem">${daysWith} day${daysWith === 1 ? "" : "s"} with notes this month. Tap a day to read it in full.</p>
@@ -1799,17 +1933,18 @@ body.quick-open { overflow: hidden; }
     const ws = startOfWeek(dDate), strip = []; for (let i = 0; i < 7; i++) strip.push(addDays(ws, i));
     const lm = ui.logMode || "day";
     const unit = lm === "month" ? "month" : "day";
-    const title = lm === "people" ? "People" : lm === "month" ? dDate.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : fmtLong(dDate);
-    const eyebrow = lm === "people" ? "Daily log · Who you've been in touch with" : lm === "month" ? "Daily log · Month" : `Daily log · Week ${isoWeek(dDate)}${D === today ? " · Today" : ""}`;
+    const title = lm === "people" ? "People" : lm === "topics" ? "Topics" : lm === "month" ? dDate.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : fmtLong(dDate);
+    const eyebrow = lm === "people" ? "Daily log · Who you've been in touch with" : lm === "topics" ? "Daily log · Projects and stakeholders" : lm === "month" ? "Daily log · Month" : `Daily log · Week ${isoWeek(dDate)}${D === today ? " · Today" : ""}`;
     const head = `<div class="view-head"><div><div class="eyebrow">${eyebrow}</div><h1>${esc(title)}</h1></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <div class="seg" role="group" aria-label="Log view">${[["day", "Day"], ["month", "Month"], ["people", "People"]].map(([k, l]) => `<button type="button" data-logmode="${k}" aria-pressed="${lm === k}">${l}</button>`).join("")}</div>
-        ${lm === "people" ? "" : `<button class="btn small" data-logday="-1" aria-label="Previous ${unit}">← Prev</button><button class="btn small" data-logday="0">${unit === "month" ? "This month" : "Today"}</button><button class="btn small" data-logday="1" aria-label="Next ${unit}">Next →</button>
+        <div class="seg" role="group" aria-label="Log view">${[["day", "Day"], ["month", "Month"], ["topics", "Topics"], ["people", "People"]].map(([k, l]) => `<button type="button" data-logmode="${k}" aria-pressed="${lm === k}">${l}</button>`).join("")}</div>
+        ${lm === "people" || lm === "topics" ? "" : `<button class="btn small" data-logday="-1" aria-label="Previous ${unit}">← Prev</button><button class="btn small" data-logday="0">${unit === "month" ? "This month" : "Today"}</button><button class="btn small" data-logday="1" aria-label="Next ${unit}">Next →</button>
         ${lm === "day" ? `<input type="date" id="log-jump" data-log-jump value="${D}" aria-label="Go to date" style="min-height:30px;padding:3px 6px">` : ""}`}
       </div></div>
       <div class="toolbar">
         <div class="seg" role="group" aria-label="Show">${[["both", "Work + Home"], ["work", "Work only"], ["life", "Home only"]].map(([k, l]) => `<button type="button" data-logarea="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
         <input type="search" id="log-search" data-log-search placeholder="Search every day's log" value="${esc(ui.logQ)}" aria-label="Search the log">
+        ${lm === "day" ? `<button type="button" class="btn small ${S.settings.logGroup ? "on" : ""}" data-log-group aria-pressed="${!!S.settings.logGroup}">Group by topic</button>` : ""}
       </div>`;
     if (ui.logQ.trim()) {
       const q = ui.logQ.trim().toLowerCase();
@@ -1821,6 +1956,7 @@ body.quick-open { overflow: hidden; }
     }
     if (lm === "month") return head + logMonthView(D, areas);
     if (lm === "people") return head + peopleView(areas);
+    if (lm === "topics") return head + topicsView(areas);
     const fus = openFollowUps(D);
     return head + `
       <div class="strip">${strip.map(d => {
@@ -1833,11 +1969,12 @@ body.quick-open { overflow: hidden; }
         return `<section class="sheet"><h2><span class="area-title"><i class="dot-${a}"></i>${AREAS[a]}</span><small>${entries.length} entr${entries.length === 1 ? "y" : "ies"}</small></h2>
           <form class="log-add" data-form="log" data-area="${a}">
             <select id="log-kind-${a}" name="kind" aria-label="Entry type"><option value="note">Note</option><option value="todo">Follow-up</option></select>
+            <select id="log-topic-${a}" name="topic" aria-label="Topic" class="topic-pick">${topicOptions(a, (ui.lastTopic || {})[a] || "")}</select>
             <input type="text" id="log-text-${a}" name="text" placeholder="${a === "work" ? "What happened? e.g. Met Pat re Q1 targets" : "e.g. Booked NCT for the 12th"}" aria-label="Add to ${AREAS[a]} log" autocomplete="off">
             <label class="fld fld-inline"><span>Remind me at</span><input type="time" id="log-remind-${a}" name="remind"></label>
             <button class="btn primary" type="submit">Add</button>
           </form>
-          ${entries.length ? `<ul class="entries">${entries.map(entryRow).join("")}</ul>` : `<p class="empty">${D === today ? "Nothing logged yet today. Notes get the current time automatically." : "Nothing logged this day."}</p>`}
+          ${entries.length ? (S.settings.logGroup ? groupedEntries(entries) : `<ul class="entries">${entries.map(entryRow).join("")}</ul>`) : `<p class="empty">${D === today ? "Nothing logged yet today. Notes get the current time automatically." : "Nothing logged this day."}</p>`}
           <div class="day-notes"><label class="eyebrow" for="daynote-${a}">Notes for the day</label>
             <textarea id="daynote-${a}" data-daynote="${D}|${a}" placeholder="${a === "work" ? "Meeting notes, things to remember, end-of-day summary…" : "Anything else about today…"}" style="margin-top:4px">${esc(S.dayNotes[D + "|" + a] || "")}</textarea></div>
         </section>`;
@@ -2317,7 +2454,7 @@ body.quick-open { overflow: hidden; }
     const potCats = Object.keys(S.budgets).filter(c => S.budgets[c] > 0);
     const catOpts = [...potCats, ...CATS.filter(c => !potCats.includes(c) && c !== "Transfers" && c !== "Income")].map(c => `<option>${esc(c)}</option>`).join("");
     const forms = {
-      note: `<label class="fld"><span>Note</span><input type="text" id="q-text" name="text" placeholder="What happened? Use @ for people" autocomplete="off" required></label>
+      note: `<label class="fld"><span>Note</span><input type="text" id="q-text" name="text" placeholder="What happened? @ for people, # for topics" autocomplete="off" required></label>
         <div class="fld-row">${areaSel}<label class="fld"><span>Remind me at (optional)</span><input type="time" id="q-time" name="time"></label></div>`,
       task: `<label class="fld"><span>Task</span><input type="text" id="q-text" name="text" placeholder="What needs doing?" autocomplete="off" required></label>
         <div class="fld-row"><label class="fld"><span>Due (optional)</span><input type="date" id="q-date" name="date"></label></div>`,
@@ -2350,7 +2487,8 @@ body.quick-open { overflow: hidden; }
     if (f.elements.area) S.settings.quickArea = v("area");
     if (mode === "note") {
       if (!v("text")) return toast("Type a note first");
-      S.log.push({ id: uid(), date: today, area: v("area") || "life", time: nowTime(), text: v("text"), kind: "note", done: false, ...(v("time") ? { remindAt: today + "T" + v("time") } : {}) });
+      const qTopic = topicsFromText(v("text"), v("area") || "life");
+      S.log.push({ id: uid(), date: today, area: v("area") || "life", time: nowTime(), text: v("text"), kind: "note", done: false, ...(qTopic ? { topic: qTopic } : {}), ...(v("time") ? { remindAt: today + "T" + v("time") } : {}) });
       closeQuick(); commit(v("time") ? `Noted, with a reminder at ${v("time")}` : "Noted in today's log");
     } else if (mode === "task") {
       if (!v("text")) return toast("Type the task first");
@@ -2453,10 +2591,28 @@ body.quick-open { overflow: hidden; }
       case "goal": if (!v("title")) return; S.goals.push({ id: uid(), title: v("title"), target: v("target"), steps: [] }); commit("Goal added"); break;
       case "log": {
         if (!v("text")) return; const a = f.dataset.area, D = ui.logDate || todayStr();
-        S.log.push({ id: uid(), date: D, area: a, time: D === todayStr() ? nowTime() : "", text: v("text"), kind: v("kind") === "todo" ? "todo" : "note", done: false, ...(v("remind") ? { remindAt: D + "T" + v("remind") } : {}) });
-        const kind = v("kind"); commit();
+        const tagTopic = topicsFromText(v("text"), a), topic = v("topic") || tagTopic || "";
+        S.log.push({ id: uid(), date: D, area: a, time: D === todayStr() ? nowTime() : "", text: v("text"), kind: v("kind") === "todo" ? "todo" : "note", done: false, ...(topic ? { topic } : {}), ...(v("remind") ? { remindAt: D + "T" + v("remind") } : {}) });
+        ui.lastTopic = { ...(ui.lastTopic || {}), [a]: v("topic") };
+        const kind = v("kind"); commit(tagTopic && !v("topic") ? `Filed under ${topicById(tagTopic).name}` : null);
         const k = document.getElementById("log-kind-" + a); if (k) k.value = kind;
         document.getElementById("log-text-" + a)?.focus(); break;
+      }
+      case "topic-add":
+      case "topic-edit": {
+        const name = v("name").replace(/^#/, "").slice(0, 40); if (!name) return;
+        const clash = S.topics.find(t => topicSlug(t.name) === topicSlug(name) && t.id !== f.dataset.id);
+        if (clash) { toast(`There's already a topic called ${clash.name}`); return; }
+        const color = (f.querySelector('input[name="color"]:checked') || {}).value || nextTopicColor();
+        if (f.dataset.form === "topic-add") { S.topics.push({ id: uid(), name, color, area: v("area") === "life" ? "life" : "work" }); commit(`Added ${name}. Type #${name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "")} in a note to file it here`); }
+        else { const t = topicById(f.dataset.id); if (!t) return; Object.assign(t, { name, color, area: v("area") === "life" ? "life" : "work" }); delete t.ex; ui.topicEdit = null; commit("Topic saved"); }
+        break;
+      }
+      case "topic-note": {
+        const t = topicById(f.dataset.id); if (!t || !v("text")) return;
+        topicsFromText(v("text"), t.area);
+        S.log.push({ id: uid(), date: todayStr(), area: t.area, time: nowTime(), text: v("text"), kind: v("kind") === "todo" ? "todo" : "note", done: false, topic: t.id });
+        commit(`Added to ${t.name}`); document.getElementById(`tn-${t.id}-text`)?.focus(); break;
       }
       case "step": { const g = S.goals.find(x => x.id === f.dataset.goal); if (!g || !v("text")) return; g.steps.push({ id: uid(), text: v("text"), done: false }); commit(); document.getElementById("step-" + g.id)?.focus(); break; }
     }
@@ -2598,6 +2754,10 @@ body.quick-open { overflow: hidden; }
       render();
     }
     else if (b.dataset.gotoLog) { ui.logDate = b.dataset.gotoLog; ui.logQ = ""; ui.logMode = "day"; if (location.hash !== "#log") location.hash = "log"; else render(); window.scrollTo(0, 0); }
+    else if (b.dataset.topic) { ui.logMode = "topics"; ui.logQ = ""; ui.topicOpen = b.dataset.topic; if (location.hash !== "#log") location.hash = "log"; else render(); setTimeout(() => document.getElementById("topic-" + b.dataset.topic)?.scrollIntoView({ block: "start", behavior: "smooth" }), 60); }
+    else if (b.dataset.topicOpen) { ui.topicOpen = ui.topicOpen === b.dataset.topicOpen ? null : b.dataset.topicOpen; render(); }
+    else if (b.dataset.topicEdit) { ui.topicEdit = ui.topicEdit === b.dataset.topicEdit ? null : b.dataset.topicEdit; render(); }
+    else if (b.hasAttribute("data-log-group")) { S.settings.logGroup = !S.settings.logGroup; commit(); }
     else if (b.dataset.logmode) { ui.logMode = b.dataset.logmode; ui.logQ = ""; render(); }
     else if (b.dataset.person) { ui.logMode = "people"; ui.logQ = ""; ui.personOpen = ui.personOpen === b.dataset.person && current === "log" ? null : b.dataset.person; if (location.hash !== "#log") location.hash = "log"; else render(); }
     else if (b.dataset.personLog) {
@@ -2676,6 +2836,7 @@ body.quick-open { overflow: hidden; }
       if (!arm(b)) return;
       if (kind === "clear-examples") { for (const k of KINDS) S[k] = S[k].filter(x => !x.ex); if (S.plan.balance && S.plan.balance.ex) S.plan.balance = null; if (S.settings.sampleBudgets) { S.budgets = {}; delete S.settings.sampleBudgets; } ui.month = null; ui.cat = null; commit("Examples removed"); }
       else if (kind === "clear-done") { S.tasks = S.tasks.filter(t => !t.done); commit("Completed tasks cleared"); }
+      else if (kind === "topic-del") { const id = b.dataset.id; S.topics = S.topics.filter(t => t.id !== id); S.log.forEach(e => { if (e.topic === id) delete e.topic; }); ui.topicEdit = null; commit("Topic deleted. Its notes are still in your log"); }
       else if (kind === "signout") {
         try { await supa.auth.signOut(); } catch (err) {}
         if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; cloud = null; supaUser = null; lastSynced = {};
