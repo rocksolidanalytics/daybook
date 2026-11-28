@@ -348,6 +348,30 @@ nav.tabs a { white-space: nowrap; }
 .results li:first-child button { border-top: 0; }
 .results li button:hover { background: var(--bg); }
 mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
+.mention { border: 0; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 500; padding: 0 4px; border-radius: 4px; cursor: pointer; }
+.mention:hover { text-decoration: underline; }
+.person-name { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+.person-name:hover { color: var(--accent); }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.mhead { text-align: center; padding-bottom: 2px; }
+.mday { display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left; min-height: 104px; min-width: 0; padding: 6px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: 0.78rem; }
+.mday:hover { border-color: var(--muted); }
+.mday.out { opacity: 0.45; }
+.mday.is-today { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+.mday-head { display: flex; align-items: baseline; gap: 6px; }
+.mday .n { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.mday-dow { display: none; }
+.mline { display: flex; gap: 5px; align-items: baseline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.mline i { width: 6px; height: 6px; border-radius: 50%; flex: none; transform: translateY(-1px); display: block; }
+.mline.done { text-decoration: line-through; color: var(--muted); }
+.dot-note { background: var(--warn); }
+@media (max-width: 720px) {
+  .month-grid { grid-template-columns: 1fr; }
+  .mhead, .mday.empty, .mday.out { display: none; }
+  .mday { min-height: 0; }
+  .mday-dow { display: inline; }
+  .mline { white-space: normal; }
+}
 
 /* phone: tabs become a bottom bar */
 @media (max-width: 720px) {
@@ -461,12 +485,14 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       transactions: sampleTransactions(),
       log: [
         { id: uid(), date: d(-1), area: "work", time: "09:15", text: "Sprint planning: agreed to ship the reporting page by Friday", kind: "note", ex: true },
-        { id: uid(), date: d(-1), area: "work", time: "11:40", text: "Send Orla the updated budget figures", kind: "todo", done: false, remindAt: d(0) + "T14:00", ex: true },
+        { id: uid(), date: d(-1), area: "work", time: "11:40", text: "Send @Orla the updated budget figures", kind: "todo", done: false, remindAt: d(0) + "T14:00", ex: true },
         { id: uid(), date: d(-1), area: "life", time: "19:05", text: "Boiler making a noise again. Ring the plumber", kind: "todo", done: false, ex: true },
         { id: uid(), date: d(0), area: "work", time: "09:05", text: "Inbox cleared. 3 invoices waiting on approval", kind: "note", ex: true },
-        { id: uid(), date: d(0), area: "work", time: "10:30", text: "Call with supplier about the delayed delivery. New date is the 4th", kind: "note", ex: true },
+        { id: uid(), date: d(0), area: "work", time: "10:30", text: "Call with @Declan at the supplier about the delayed delivery. New date is the 4th", kind: "note", ex: true },
         { id: uid(), date: d(0), area: "work", time: "10:45", text: "Update the project tracker with the new delivery date", kind: "todo", done: true, doneDate: d(0), ex: true },
         { id: uid(), date: d(0), area: "life", time: "08:10", text: "Bins go out tonight (recycling week)", kind: "todo", done: false, ex: true },
+        { id: uid(), date: d(-3), area: "life", time: "20:15", text: "Rang @Mam about Sunday dinner. @Ciara is coming too", kind: "note", ex: true },
+        { id: uid(), date: d(-9), area: "life", time: "13:00", text: "Lunch with @Ciara in town", kind: "note", ex: true },
       ],
       imports: [], rules: [], budgets: { Groceries: 400, "Eating out": 150 }, settings: { currency: "EUR" },
     };
@@ -628,6 +654,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     if (!s.settings || typeof s.settings !== "object") s.settings = {};
     if (!s.settings.currency) s.settings.currency = "EUR";
     if (!s.fired || typeof s.fired !== "object") s.fired = {};
+    if (!s.people || typeof s.people !== "object" || Array.isArray(s.people)) s.people = {};
     if (!Array.isArray(s.reminders)) s.reminders = [];
     if (!s.settings.remindersInit) {
       if (!s.reminders.some(r => r.id === "daily-notes")) s.reminders.push({ id: "daily-notes", time: "21:00", text: "Write up today's notes in your log", days: "daily", link: "log", on: true });
@@ -654,7 +681,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
   let lastSynced = {};         // docId -> canonical JSON the cloud holds
   let flushTimer = null, flushing = false, flushAgain = false, remoteWaiting = null;
   const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
-  const CORE_KEYS = ["tasks", "habits", "events", "goals", "imports", "rules", "budgets", "settings", "reminders", "fired"];
+  const CORE_KEYS = ["tasks", "habits", "events", "goals", "imports", "rules", "budgets", "settings", "reminders", "fired", "people"];
   function shard(s) {
     const out = { core: {} };
     CORE_KEYS.forEach(k => { out.core[k] = s[k]; });
@@ -766,13 +793,54 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       if (event === "PASSWORD_RECOVERY") { auth.recovery = true; auth.msg = "Choose a new password."; auth.err = false; if (location.hash !== "#account") location.hash = "account"; else render(); }
       const u = session && session.user;
       if (u && (!supaUser || supaUser.id !== u.id)) { supaUser = u; beginSupaSync(); }
-      if (!u && supaUser) { supaUser = null; if (stopSync) stopSync(); stopSync = null; cloud = null; setSync("local"); render(); }
+      if (!u && supaUser) { supaUser = null; if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; cloud = null; setSync("local"); render(); }
     });
     const { data } = await supa.auth.getSession();
     if (!data.session) finishBoot("local");
   }
+  // ----- Gmail suggestions (rows written by the morning Gmail task) -----
+  let inbox = [], stopInbox = null;
+  function startInbox() {
+    if (stopInbox) stopInbox();
+    const uid = supaUser.id; let stopped = false, t = null;
+    const pull = async () => {
+      const { data, error } = await supa.from("daybook_inbox").select("id,title,date,time,kind,details").eq("user_id", uid).eq("status", "new").gte("date", todayStr()).order("date").limit(50);
+      if (stopped || error) return;
+      const before = canon(inbox); inbox = data || [];
+      if (canon(inbox) !== before) render();
+    };
+    const soon = () => { clearTimeout(t); t = setTimeout(pull, 400); };
+    const ch = supa.channel("daybook-inbox-" + uid).on("postgres_changes", { event: "*", schema: "public", table: "daybook_inbox", filter: "user_id=eq." + uid }, soon).subscribe();
+    const onVis = () => { if (!document.hidden) soon(); };
+    document.addEventListener("visibilitychange", onVis);
+    const iv = setInterval(() => { if (!document.hidden) pull(); }, 5 * 60000);
+    pull();
+    stopInbox = () => { stopped = true; clearTimeout(t); clearInterval(iv); document.removeEventListener("visibilitychange", onVis); supa.removeChannel(ch); inbox = []; };
+  }
+  async function resolveSuggestion(id, status) {
+    const item = inbox.find(x => x.id === id); if (!item) return;
+    inbox = inbox.filter(x => x.id !== id);
+    if (status === "added") {
+      S.events.push({ id: uid(), title: item.title, date: item.date, time: item.time || "", remind: 1440, ...(item.details ? { notes: item.details } : {}) });
+      commit(`Added to your calendar for ${relDay(item.date)}, with a reminder the day before`);
+    } else render();
+    const { error } = await supa.from("daybook_inbox").update({ status }).eq("id", id);
+    if (error) toast("Couldn't update the suggestion. It may reappear.");
+  }
+  const KIND_LABEL = { appointment: "Appointment", booking: "Booking", renewal: "Renewal / due", delivery: "Delivery", other: "From Gmail" };
+  function suggestionsPanel() {
+    if (!inbox.length) return "";
+    return `<section class="sheet suggest" style="margin-bottom:16px"><h2>Found in your Gmail <small>${inbox.length} to review</small></h2>
+      <ul class="rows">${inbox.map(s => `<li style="flex-wrap:wrap">
+        <div class="row-main"><div class="row-title">${esc(s.title)}</div>
+          <div class="row-meta"><span class="pill today">${esc(relDay(s.date))}${s.time ? " " + esc(s.time) : ""}</span><span class="pill">${esc(KIND_LABEL[s.kind] || "From Gmail")}</span>${s.details ? `<span class="muted" style="font-size:.8rem">${esc(s.details)}</span>` : ""}</div></div>
+        <div style="display:flex;gap:6px"><button class="btn small primary" data-suggest-add="${esc(s.id)}">Add to calendar</button><button class="btn small" data-suggest-ignore="${esc(s.id)}">Ignore</button></div>
+      </li>`).join("")}</ul></section>`;
+  }
+
   function beginSupaSync() {
     if (stopSync) stopSync();
+    startInbox();
     if (!hadCache) { booting = true; render(); }
     stopSync = startSync(supaCol(supa, supaUser.id), supaUser.id);
     if (location.hash === "#account" && !auth.recovery) { auth.msg = ""; location.hash = "today"; }
@@ -926,6 +994,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
           <p class="muted" style="margin:4px 0 0">${openTasks ? `${openTasks} task${openTasks > 1 ? "s" : ""} to do today` : "Nothing due today"} · ${events.length} event${events.length === 1 ? "" : "s"} · ${habitsDone}/${S.habits.length} habits done</p></div>
         <div class="yearbar"><div class="eyebrow">Day ${doy} of ${diy}</div><div class="track"><div class="fill" style="width:${(doy / diy * 100).toFixed(1)}%"></div></div></div>
       </div>
+      ${suggestionsPanel()}
       <div class="grid grid-3">
         <section class="sheet"><h2>Due today <small>${dueTasks.filter(t => t.done).length}/${dueTasks.length} done</small></h2>
           ${dueTasks.length ? `<ul class="rows">${dueTasks.map(taskRow).join("")}</ul>` : '<p class="empty">Nothing due. Add tasks with a date on the Tasks tab.</p>'}
@@ -1017,6 +1086,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     return `
       <div class="view-head"><div><div class="eyebrow">Week ${isoWeek(start)}</div><h1>${esc(range)}</h1></div>
         <div style="display:flex;gap:6px"><button class="btn small" data-week="-1" aria-label="Previous week">← Prev</button><button class="btn small" data-week="0">This week</button><button class="btn small" data-week="1" aria-label="Next week">Next →</button></div></div>
+      ${suggestionsPanel()}
       <section class="sheet" style="margin-bottom:16px">
         <form class="add" data-form="event" style="margin:0">
           <input type="text" id="event-title" name="title" placeholder="Event, e.g. Coffee with Niamh" aria-label="Event" required autocomplete="off">
@@ -1089,6 +1159,10 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       if (r.days === "weekends" && wd > 0 && wd < 6) return;
       out.push({ key: `daily:${r.id}:${day}`, at: at(day, r.time), kind: "daily", title: r.text, sub: `${DAYS_LABEL[r.days] || "Every day"} at ${r.time}`, go: { view: r.link || "today", date: day } });
     });
+    if (day === todayStr()) peopleIndex(["work", "life"]).forEach(p => {
+      if (!p.overdue) return;
+      out.push({ key: `person:${p.key}:${day}`, at: at(day, "10:00"), kind: "person", person: p.key, title: `Get in touch with @${p.name}`, sub: p.daysSince == null ? "No contact logged yet" : `Last contact ${p.daysSince} days ago`, go: { view: "log", mode: "people", date: day } });
+    });
     return out.map(x => { const f = S.fired[x.key]; if (f === true) return null; return typeof f === "number" ? { ...x, at: f, snoozed: true } : x; }).filter(Boolean).sort((a, b) => a.at - b.at);
   }
   const dueReminders = () => { const now = Date.now(); return allReminders().filter(r => r.at <= now && r.at >= now - 3 * 864e5); };
@@ -1102,7 +1176,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     if (!due.length) { remindBar.hidden = true; remindBar.innerHTML = ""; return; }
     remindBar.hidden = false;
     remindBar.innerHTML = `<div class="remind-inner" role="region" aria-label="Reminders">${due.map(r => `<div class="remind-item">${BELL}
-      <div class="row-main"><div class="r-title">${esc(r.title)}</div><div class="r-sub">${esc(r.sub)} · ${Date.now() - r.at > 15 * 60000 ? "missed, " : ""}${esc(agoText(Date.now() - r.at))}${r.snoozed ? " (snoozed)" : ""}</div></div>
+      <div class="row-main"><div class="r-title">${esc(r.title)}</div><div class="r-sub">${esc(r.sub)}${r.kind === "person" ? "" : ` · ${Date.now() - r.at > 15 * 60000 ? "missed, " : ""}${esc(agoText(Date.now() - r.at))}`}${r.snoozed ? " (snoozed)" : ""}</div></div>
       <div class="r-acts"><button class="btn small" data-r-open="${esc(r.key)}">Open</button>${r.kind === "followup" ? `<button class="btn small" data-r-done="${esc(r.key)}">Mark done</button>` : ""}<button class="btn small" data-r-snooze="${esc(r.key)}">Snooze 10 min</button><button class="btn small" data-r-dismiss="${esc(r.key)}">Dismiss</button></div></div>`).join("")}</div>`;
   }
   remindBar.addEventListener("click", e => {
@@ -1114,7 +1188,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     if (b.dataset.rDismiss || b.dataset.rDone) { S.fired[key] = true; commit(b.dataset.rDone ? "Follow-up done" : null); return; }
     if (b.dataset.rOpen && r) {
       S.fired[key] = true; save();
-      if (r.go.view === "log") ui.logDate = r.go.date;
+      if (r.go.view === "log") { ui.logDate = r.go.date; ui.logMode = r.go.mode || "day"; if (r.person) ui.personOpen = r.person; }
       if (r.go.view === "calendar") ui.weekOffset = Math.round((startOfWeek(parse(r.go.date)) - startOfWeek(new Date())) / (7 * 864e5));
       if (location.hash !== "#" + r.go.view) location.hash = r.go.view; else render();
     }
@@ -1202,19 +1276,81 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     return `<li class="${todo && e.done ? "done" : ""}">
       <span class="time">${esc(e.time || "")}</span>
       ${todo ? `<input type="checkbox" class="check" data-log-done="${e.id}" ${e.done ? "checked" : ""} aria-label="Mark follow-up done">` : '<span class="bullet" aria-hidden="true"></span>'}
-      <div class="txt">${esc(e.text)} ${exPill(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
+      <div class="txt">${withMentions(esc(e.text))} ${exPill(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
         ${ui.remindEdit === "fu:" + e.id ? `<form class="remind-edit" data-form="entry-remind" data-id="${e.id}"><span class="muted" style="font-size:.8rem">Remind me</span><input type="date" id="re-date-${e.id}" name="date" value="${esc((e.remindAt || "").split("T")[0] || e.date)}" aria-label="Reminder date"><input type="time" id="re-time-${e.id}" name="time" value="${esc((e.remindAt || "").split("T")[1] || "")}" aria-label="Reminder time" required><button class="btn small primary" type="submit">Set</button>${e.remindAt ? `<button class="btn small" type="button" data-clear-remind="${e.id}">Remove</button>` : ""}<button class="btn small" type="button" data-remind-cancel>Cancel</button></form>` : ""}</div>
       <button class="bell-btn ${e.remindAt ? "on" : ""}" data-entry-remind="${e.id}" aria-label="${e.remindAt ? "Change reminder" : "Add a reminder"}" title="${e.remindAt ? "Change reminder" : "Remind me"}">${BELL}</button>
       ${delBtn("log", e.id, e.text)}</li>`;
   }
+  // ----- @mentions and people -----
+  const MENTION_RE = /(^|[\s(\[,;:])@([A-Za-z][A-Za-z0-9_-]{0,30})/g;
+  const withMentions = (html, plain) => html.replace(MENTION_RE, (m, pre, name) => plain ? `${pre}<span class="mention">@${name}</span>` : `${pre}<button type="button" class="mention" data-person="${name.toLowerCase()}">@${name}</button>`);
+  function peopleIndex(areas) {
+    const map = {};
+    const add = (name, date, text, area) => { const k = name.toLowerCase(); (map[k] ||= { key: k, name, mentions: [] }).mentions.push({ date, text, area }); };
+    const scan = (text, date, area) => { if (!areas.includes(area)) return; let m; MENTION_RE.lastIndex = 0; while ((m = MENTION_RE.exec(text))) add(m[2], date, text, area); };
+    S.log.forEach(e => scan(e.text, e.date, e.area));
+    Object.entries(S.dayNotes).forEach(([k, v]) => { const [date, area] = k.split("|"); v.split(/\n+/).forEach(line => scan(line, date, area)); });
+    Object.entries(S.people).forEach(([k, p]) => { if (!map[k]) map[k] = { key: k, name: p.name || k, mentions: [] }; else if (p.name) map[k].name = p.name; });
+    const today = todayStr();
+    return Object.values(map).map(p => {
+      p.mentions.sort((a, b) => b.date.localeCompare(a.date));
+      p.last = p.mentions.find(x => x.date <= today)?.date || null;
+      p.daysSince = p.last ? Math.round((parse(today) - parse(p.last)) / 864e5) : null;
+      p.every = (S.people[p.key] && S.people[p.key].every) || 0;
+      p.overdue = p.every > 0 && (p.daysSince == null || p.daysSince >= p.every);
+      p.recent = p.mentions.filter(x => x.date > ymd(addDays(new Date(), -30)) && x.date <= today).length;
+      return p;
+    });
+  }
+  const sinceText = d => d == null ? "No contact logged yet" : d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`;
+  function peopleView(areas) {
+    const people = peopleIndex(areas).sort((a, b) => (b.overdue - a.overdue) || ((a.daysSince ?? 1e9) - (b.daysSince ?? 1e9)) || a.name.localeCompare(b.name));
+    const open = ui.personOpen;
+    return `<section class="sheet">
+      <form class="add" data-form="person"><input type="text" id="person-name" name="name" placeholder="Add someone to keep in touch with, e.g. Ciara" aria-label="Name" autocomplete="off"><button class="btn" type="submit">Add person</button></form>
+      <p class="muted" style="margin:0 0 10px;font-size:.88rem">Mention people anywhere in your log with <b>@</b>, like <span class="mention" style="cursor:default">@Mam</span> in “Rang @Mam about Sunday”. They show up here automatically. Set a nudge and Daybook reminds you when it's been too long.</p>
+      ${people.length ? `<ul class="rows people">${people.map(p => `<li style="flex-wrap:wrap">
+        <div class="row-main"><button type="button" class="person-name" data-person="${esc(p.key)}" aria-expanded="${open === p.key}">@${esc(p.name)}</button>
+          <div class="row-meta"><span class="pill ${p.overdue ? "overdue" : p.daysSince === 0 ? "today" : ""}">${esc(sinceText(p.daysSince))}</span>${p.recent ? `<span class="pill">${p.recent} in last 30 days</span>` : ""}${p.overdue ? `<span class="pill high">time to get in touch</span>` : ""}</div></div>
+        <select id="every-${esc(p.key)}" data-person-every="${esc(p.key)}" aria-label="Nudge for ${esc(p.name)}" style="min-height:30px;padding:3px 6px;font-size:.85rem">${[[0, "No nudge"], [7, "Nudge weekly"], [14, "Every 2 weeks"], [30, "Monthly"]].map(([v, l]) => `<option value="${v}" ${p.every === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn small" data-person-log="${esc(p.key)}">Talked today</button>
+        ${open === p.key ? `<div style="flex-basis:100%">${p.mentions.length ? `<ul class="results">${p.mentions.slice(0, 25).map(m => `<li><button data-goto-log="${m.date}"><span class="mono muted" style="font-size:.8rem">${esc(fmtShort(m.date))}</span><span><span class="pill chip-${m.area}">${AREAS[m.area]}</span> ${withMentions(esc(m.text.length > 200 ? m.text.slice(0, 200) + "…" : m.text), true)}</span></button></li>`).join("")}</ul>` : '<p class="empty">No mentions yet.</p>'}
+          ${S.people[p.key] ? `<button class="btn small danger" data-person-remove="${esc(p.key)}" style="margin-top:6px">Stop tracking</button>` : ""}</div>` : ""}
+      </li>`).join("")}</ul>` : '<p class="empty">Nobody yet. Mention someone in your log with @ or add them above.</p>'}
+    </section>`;
+  }
+  function logMonthView(D, areas) {
+    const first = parse(D.slice(0, 8) + "01"), start = startOfWeek(first), today = todayStr(), month = first.getMonth();
+    const cells = []; for (let d = start; ; d = addDays(d, 1)) { if (d.getMonth() !== month && d > first && d.getDay() === 1) break; cells.push(d); if (cells.length > 42) break; }
+    let daysWith = 0;
+    const body = cells.map(d => {
+      const k = ymd(d), inMonth = d.getMonth() === month;
+      const entries = S.log.filter(e => e.date === k && areas.includes(e.area)).sort(logSort);
+      const notes = areas.map(a => S.dayNotes[k + "|" + a]).filter(Boolean);
+      const has = entries.length || notes.length; if (has && inMonth) daysWith++;
+      const lines = [...entries.map(e => ({ t: e.text, a: e.area, todo: e.kind === "todo", done: e.done })), ...notes.map(n => ({ t: n.split("\n")[0], a: null }))];
+      return `<button class="mday ${inMonth ? "" : "out"} ${k === today ? "is-today" : ""} ${has ? "" : "empty"}" data-goto-log="${k}" data-to-day aria-label="${esc(fmtLong(d))}${has ? `, ${lines.length} item${lines.length > 1 ? "s" : ""}` : ""}">
+        <span class="mday-head"><span class="eyebrow mday-dow">${DOW[(d.getDay() + 6) % 7]}</span><span class="n">${d.getDate()}</span>${lines.length > 3 ? `<span class="mono muted" style="font-size:.7rem;margin-left:auto">+${lines.length - 3}</span>` : ""}</span>
+        ${lines.slice(0, 3).map(l => `<span class="mline ${l.done ? "done" : ""}">${l.a ? `<i class="dot-${l.a}"></i>` : '<i class="dot-note"></i>'}${esc(l.t)}</span>`).join("")}
+      </button>`;
+    }).join("");
+    return `<p class="muted" style="margin:-8px 0 12px;font-size:.88rem">${daysWith} day${daysWith === 1 ? "" : "s"} with notes this month. Tap a day to read it in full.</p>
+      <div class="month-grid">${DOW.map(d => `<span class="eyebrow mhead">${d}</span>`).join("")}${body}</div>`;
+  }
+
   function viewLog() {
     if (!ui.logDate) ui.logDate = todayStr();
     const D = ui.logDate, dDate = parse(D), today = todayStr(), areas = visibleAreas(), mode = S.settings.logArea || "both";
     const ws = startOfWeek(dDate), strip = []; for (let i = 0; i < 7; i++) strip.push(addDays(ws, i));
-    const head = `<div class="view-head"><div><div class="eyebrow">Daily log · Week ${isoWeek(dDate)}${D === today ? " · Today" : ""}</div><h1>${esc(fmtLong(dDate))}</h1></div>
+    const lm = ui.logMode || "day";
+    const unit = lm === "month" ? "month" : "day";
+    const title = lm === "people" ? "People" : lm === "month" ? dDate.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : fmtLong(dDate);
+    const eyebrow = lm === "people" ? "Daily log · Who you've been in touch with" : lm === "month" ? "Daily log · Month" : `Daily log · Week ${isoWeek(dDate)}${D === today ? " · Today" : ""}`;
+    const head = `<div class="view-head"><div><div class="eyebrow">${eyebrow}</div><h1>${esc(title)}</h1></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <button class="btn small" data-logday="-1" aria-label="Previous day">← Prev</button><button class="btn small" data-logday="0">Today</button><button class="btn small" data-logday="1" aria-label="Next day">Next →</button>
-        <input type="date" id="log-jump" data-log-jump value="${D}" aria-label="Go to date" style="min-height:30px;padding:3px 6px">
+        <div class="seg" role="group" aria-label="Log view">${[["day", "Day"], ["month", "Month"], ["people", "People"]].map(([k, l]) => `<button type="button" data-logmode="${k}" aria-pressed="${lm === k}">${l}</button>`).join("")}</div>
+        ${lm === "people" ? "" : `<button class="btn small" data-logday="-1" aria-label="Previous ${unit}">← Prev</button><button class="btn small" data-logday="0">${unit === "month" ? "This month" : "Today"}</button><button class="btn small" data-logday="1" aria-label="Next ${unit}">Next →</button>
+        ${lm === "day" ? `<input type="date" id="log-jump" data-log-jump value="${D}" aria-label="Go to date" style="min-height:30px;padding:3px 6px">` : ""}`}
       </div></div>
       <div class="toolbar">
         <div class="seg" role="group" aria-label="Show">${[["both", "Work + Home"], ["work", "Work only"], ["life", "Home only"]].map(([k, l]) => `<button type="button" data-logarea="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
@@ -1228,6 +1364,8 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       return head + `<section class="sheet"><h2>Results <small>${hits.length} match${hits.length === 1 ? "" : "es"}</small></h2>
         ${hits.length ? `<ul class="results">${hits.slice(0, 200).map(h => `<li><button data-goto-log="${h.date}"><span class="mono muted" style="font-size:.8rem">${esc(fmtShort(h.date))} ${esc(h.time || "")}</span><span><span class="pill chip-${h.area}">${AREAS[h.area]}</span> ${hilite(h.text.length > 240 ? h.text.slice(0, 240) + "…" : h.text, ui.logQ.trim())}</span></button></li>`).join("")}</ul>` : '<p class="empty">Nothing found.</p>'}</section>`;
     }
+    if (lm === "month") return head + logMonthView(D, areas);
+    if (lm === "people") return head + peopleView(areas);
     const fus = openFollowUps(D);
     return head + `
       <div class="strip">${strip.map(d => {
@@ -1462,6 +1600,12 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
         authAction(act, email, pw); break;
       }
       case "newpass": { const pw = f.elements.password.value; if (pw.length < 6) { auth.msg = "Use at least 6 characters."; auth.err = true; render(); return; } authAction("newpass", null, pw); break; }
+      case "person": {
+        const name = v("name").replace(/^@/, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 31);
+        if (!name || !/^[A-Za-z]/.test(name)) { toast("Use a single name starting with a letter, like Ciara or Uncle-Joe"); return; }
+        const k = name.toLowerCase(); S.people[k] = { ...(S.people[k] || {}), name, every: (S.people[k] && S.people[k].every) || 14 };
+        ui.personOpen = null; commit(`Added @${name}, with a nudge every 2 weeks`); break;
+      }
       case "entry-remind": {
         const x = S.log.find(e => e.id === f.dataset.id); if (!x || !v("time")) return;
         x.remindAt = (v("date") || x.date) + "T" + v("time"); delete S.fired["fu:" + x.id]; ui.remindEdit = null; commit("Reminder set for " + remindWhen(x.remindAt)); break;
@@ -1492,6 +1636,11 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       const ev = S.events.find(x => x.id === el.dataset.evRemindSelect); if (!ev) return;
       if (el.value === "") delete ev.remind; else ev.remind = Number(el.value);
       delete S.fired["ev:" + ev.id]; ui.remindEdit = null; commit(el.value === "" ? "Reminder removed" : "Reminder set: " + remindLabel(ev.remind));
+    }
+    else if (el.dataset.personEvery) {
+      const k = el.dataset.personEvery, n = Number(el.value), p = peopleIndex(["work", "life"]).find(x => x.key === k);
+      S.people[k] = { ...(S.people[k] || {}), name: (p && p.name) || k, every: n };
+      commit(n ? `You'll be nudged if it's been ${n === 7 ? "a week" : n === 14 ? "2 weeks" : "a month"}` : "Nudge off");
     }
     else if (el.dataset.dailyToggle) { const r = S.reminders.find(x => x.id === el.dataset.dailyToggle); if (r) { r.on = el.checked; commit(r.on ? "Reminder on" : "Reminder off"); } }
     else if (el.hasAttribute("data-sound")) { S.settings.sound = el.checked; commit(); if (el.checked) chime(); }
@@ -1599,8 +1748,26 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
     }
     else if (b.hasAttribute("data-install-desk")) { try { const r = await desk.install.request(); if (r === "installed") toast("Open the Daybook app, then turn on pop-ups on the Today page"); } catch (err) { toast("Couldn't start the install here"); } }
     else if (b.hasAttribute("data-enable-browser")) { try { const p = await Notification.requestPermission(); toast(p === "granted" ? "Browser notifications on" : "Notifications weren't allowed"); } catch (err) {} render(); }
-    else if (b.dataset.logday) { ui.logDate = b.dataset.logday === "0" ? todayStr() : ymd(addDays(parse(ui.logDate || todayStr()), Number(b.dataset.logday))); render(); }
-    else if (b.dataset.gotoLog) { ui.logDate = b.dataset.gotoLog; ui.logQ = ""; render(); window.scrollTo(0, 0); }
+    else if (b.dataset.logday) {
+      const cur = parse(ui.logDate || todayStr()), n = Number(b.dataset.logday);
+      if (n === 0) ui.logDate = todayStr();
+      else if (ui.logMode === "month") ui.logDate = ymd(new Date(cur.getFullYear(), cur.getMonth() + n, 1));
+      else ui.logDate = ymd(addDays(cur, n));
+      render();
+    }
+    else if (b.dataset.gotoLog) { ui.logDate = b.dataset.gotoLog; ui.logQ = ""; ui.logMode = "day"; if (location.hash !== "#log") location.hash = "log"; else render(); window.scrollTo(0, 0); }
+    else if (b.dataset.logmode) { ui.logMode = b.dataset.logmode; ui.logQ = ""; render(); }
+    else if (b.dataset.person) { ui.logMode = "people"; ui.logQ = ""; ui.personOpen = ui.personOpen === b.dataset.person && current === "log" ? null : b.dataset.person; if (location.hash !== "#log") location.hash = "log"; else render(); }
+    else if (b.dataset.personLog) {
+      const p = peopleIndex(["work", "life"]).find(x => x.key === b.dataset.personLog); if (!p) return;
+      const area = (S.settings.logArea === "work") ? "work" : "life";
+      S.log.push({ id: uid(), date: todayStr(), area, time: nowTime(), text: `Talked to @${p.name}`, kind: "note", done: false });
+      Object.keys(S.fired).forEach(k => { if (k.startsWith(`person:${p.key}:`)) delete S.fired[k]; });
+      commit(`Logged: talked to ${p.name}`);
+    }
+    else if (b.dataset.suggestAdd) resolveSuggestion(b.dataset.suggestAdd, "added");
+    else if (b.dataset.suggestIgnore) resolveSuggestion(b.dataset.suggestIgnore, "ignored");
+    else if (b.dataset.personRemove) { delete S.people[b.dataset.personRemove]; ui.personOpen = null; commit("Stopped tracking"); }
     else if (b.dataset.logarea) { S.settings.logArea = b.dataset.logarea; commit(); }
     else if (b.dataset.month) { ui.month = b.dataset.month === "0" ? todayStr().slice(0, 7) : shiftMonth(ui.month, Number(b.dataset.month)); ui.txLimit = 100; render(); }
     else if (b.dataset.gotoMonth) { ui.month = b.dataset.gotoMonth; ui.txLimit = 100; render(); }
@@ -1642,7 +1809,7 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
       else if (kind === "clear-done") { S.tasks = S.tasks.filter(t => !t.done); commit("Completed tasks cleared"); }
       else if (kind === "signout") {
         try { await supa.auth.signOut(); } catch (err) {}
-        if (stopSync) stopSync(); stopSync = null; cloud = null; supaUser = null; lastSynced = {};
+        if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; cloud = null; supaUser = null; lastSynced = {};
         try { localStorage.removeItem(KEY); } catch (err) {}
         hadCache = false; S = normalize({}); auth.msg = "Signed out. This device's copy was removed."; auth.err = false; setSync("local"); render();
       }

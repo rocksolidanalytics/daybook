@@ -7,3 +7,9 @@ It's a single page (`index.html`). Sign in with your email to sync across device
 The Supabase key in the page is the publishable (public) key, which is safe to ship in client code.
 
 To use it on your phone, open the GitHub Pages address and choose **Add to Home Screen**.
+
+## Features
+
+- **Daily log** with Day, Month and People views. Mention people with `@Name` to see when you last talked, with optional nudges.
+- **Reminders** for events, log entries and daily check-ins.
+- **Found in your Gmail**: a morning Claude scheduled task adds appointments and bookings from Gmail for you to review. See [docs/gmail-routine.md](docs/gmail-routine.md).
