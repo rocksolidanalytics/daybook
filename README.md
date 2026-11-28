@@ -16,4 +16,5 @@ To use it on your phone, open the GitHub Pages address and choose **Add to Home 
 - **Money spending**: import CSV bank statements (the balance column updates your balance), automatic categories and monthly trends.
 - **Quick add**: a + button on every screen for a note, task, spend or reminder.
 - **Reminders** for events, log entries and daily check-ins.
+- **Morning news**: a daily Claude scheduled task writes a 10-story brief (Ireland, politics, world, sport), sent as a push notification and shown on Today. See [docs/news-routine.md](docs/news-routine.md).
 - **Found in your Gmail**: a morning Claude scheduled task adds appointments and bookings from Gmail for you to review. See [docs/gmail-routine.md](docs/gmail-routine.md).
