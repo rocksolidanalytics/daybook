@@ -735,6 +735,50 @@ html, body { overflow-x: clip; }
   .sync::before { width: 9px; height: 9px; }
 }
 
+/* ---------- second brain: capture, ask, themes, reader ---------- */
+.cap-head h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
+.cap-box { position: relative; }
+.cap-box textarea { width: 100%; min-height: 150px; font-size: 1.05rem; line-height: 1.5; padding: 14px 52px 14px 14px; border-radius: var(--radius); resize: none; overflow-y: auto; display: block; }
+.cap-box .mic-btn { top: 10px; transform: none; }
+.cap-box.over textarea { border-color: var(--accent); background: var(--accent-soft); }
+.cap-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.cap-bar input[type="date"] { min-height: 36px; padding: 2px 10px; width: auto; }
+.cap-bar .btn.primary { margin-left: auto; min-width: 96px; min-height: 40px; }
+.cap-attach { cursor: pointer; display: inline-flex; align-items: center; }
+.cap-hint { font-size: .8rem; margin: 10px 0 0; }
+.cap-imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cap-imgs img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--field); display: block; }
+.cap-pend { position: relative; }
+.cap-pend .icon-btn { position: absolute; top: -7px; right: -7px; background: var(--sheet); border: 1px solid var(--line); width: 24px; height: 24px; padding: 0; line-height: 1; font-size: .72rem; color: var(--ink); }
+.nlist { list-style: none; margin: 0; padding: 0; }
+.nlist li + li { border-top: 1px solid var(--line); }
+.ncard { display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 6px; border-radius: 10px; color: inherit; font: inherit; }
+.ncard:hover { background: var(--bg); }
+.ncard-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ncard-text { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ncard-ai { font-size: .86rem; color: var(--muted); }
+.ncard-ai .serif, .reader-ai .serif { font-size: 1.05em; }
+.ask-form .la-text input[type="text"] { min-height: 50px; font-size: 1.05rem; }
+.answer { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer .eyebrow { margin-bottom: 4px; color: var(--accent); white-space: normal; }
+.answer-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; white-space: normal; }
+.cite { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: .7rem; font-weight: 700; padding: 1px 7px; margin: 0 2px; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
+.ask-egs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ask-egs .tchip, .ask-egs .mention { padding: 3px 10px; }
+.brain-status { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
+.theme-sum { margin: 0; font-size: .92rem; }
+.theme-tk { margin: 0; padding-left: 18px; font-size: .88rem; display: flex; flex-direction: column; gap: 3px; }
+.reader .reader-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.55; }
+.reader textarea { min-height: 220px; }
+.reader .cap-imgs img { width: 120px; height: 120px; }
+.reader-ai { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; font-size: .92rem; }
+.reader-ai ul { margin: 2px 0 0; padding-left: 18px; }
+.more-link { display: flex; align-items: center; gap: 12px; width: 100%; text-decoration: none; color: inherit; padding: 4px 0; }
+.more-link:hover .row-title { color: var(--accent); }
+.secondary-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted); margin-top: 14px; }
+.secondary-strip a { color: inherit; }
+.nw-save { border: 0; background: none; color: var(--accent); font: inherit; font-size: .75rem; font-weight: 600; padding: 0; margin-left: 8px; cursor: pointer; }
+
 /* log entry: text first, then type / topic / (to-do only) reminder */
 .log-add { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 12px; }
 .la-text { position: relative; display: flex; min-width: 0; }
@@ -758,13 +802,11 @@ html, body { overflow-x: clip; }
     <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M46.0 24.0L45.8 25.1L45.1 26.2L44.1 27.2L42.8 28.0L41.5 28.7L40.3 29.3L39.3 29.9L38.5 30.5L38.1 31.2L38.1 32.1L38.2 33.2L38.5 34.6L38.8 36.0L39.0 37.5L38.9 38.9L38.5 40.2L37.8 41.1L36.8 41.7L35.6 41.9L34.2 41.7L32.8 41.3L31.4 40.7L30.2 40.1L29.1 39.6L28.1 39.4L27.3 39.5L26.5 40.0L25.8 40.8L24.9 41.8L24.0 42.9L23.0 44.0L21.8 44.9L20.6 45.4L19.4 45.5L18.3 45.1L17.4 44.4L16.6 43.2L16.0 41.9L15.6 40.4L15.3 39.1L15.0 37.9L14.6 36.9L14.0 36.3L13.2 36.0L12.2 35.8L10.9 35.8L9.4 35.8L7.9 35.7L6.5 35.4L5.3 34.8L4.4 34.0L4.0 32.9L3.9 31.7L4.3 30.4L5.0 29.1L5.8 27.9L6.7 26.7L7.5 25.7L8.0 24.8L8.2 24.0L8.0 23.2L7.5 22.3L6.7 21.3L5.8 20.1L5.0 18.9L4.3 17.6L3.9 16.3L4.0 15.1L4.4 14.0L5.3 13.2L6.5 12.6L7.9 12.3L9.4 12.2L10.9 12.2L12.2 12.2L13.2 12.0L14.0 11.7L14.6 11.1L15.0 10.1L15.3 8.9L15.6 7.6L16.0 6.1L16.6 4.8L17.4 3.6L18.3 2.9L19.4 2.5L20.6 2.6L21.8 3.1L23.0 4.0L24.0 5.1L24.9 6.2L25.8 7.2L26.5 8.0L27.3 8.5L28.1 8.6L29.1 8.4L30.2 7.9L31.4 7.3L32.8 6.7L34.2 6.3L35.6 6.1L36.8 6.3L37.8 6.9L38.5 7.8L38.9 9.1L39.0 10.5L38.8 12.0L38.5 13.4L38.2 14.8L38.1 15.9L38.1 16.8L38.5 17.5L39.3 18.1L40.3 18.7L41.5 19.3L42.8 20.0L44.1 20.8L45.1 21.8L45.8 22.9L46.0 24.0Z" style="fill:var(--accent)"/></svg></span>daybook</div>
     <span id="sync" class="sync" data-state="local" role="status" aria-live="polite"></span>
     <nav class="tabs" aria-label="Sections">
-      <a href="#today" data-view="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</a>
-      <a href="#log" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><span class="long">Daily log</span><span class="short">Log</span></a>
+      <a href="#capture" data-view="capture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Capture</a>
+      <a href="#brain" data-view="brain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8L19 21l-.8-2-2-.8 2-.8z"/></svg><span class="long">Ask &amp; themes</span><span class="short">Brain</span></a>
+      <a href="#news" data-view="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 17h3"/></svg>News</a>
       <a href="#money" data-view="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Money</a>
-      <a href="#routines" data-view="routines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Routines</a>
-      <a href="#tasks" data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tasks</a>
-      <a href="#calendar" data-view="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendar</a>
-      <a href="#notes" data-view="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="long">Notes &amp; Goals</span><span class="short">Notes</span></a>
+      <a href="#more" data-view="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>More</a>
     </nav>
   </div>
 </header>
@@ -1079,7 +1121,7 @@ html, body { overflow-x: clip; }
   function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch (e) { storageOk = false; }
   }
-  function save() { saveLocal(); if (cloud) scheduleFlush(); }
+  function save() { saveLocal(); if (cloud) scheduleFlush(); if (supaUser) scheduleIndex(); }
 
   // ---------- cloud sync (Claude artifact storage, private per person) ----------
   // State is split into documents so none gets near the 256 KB limit:
@@ -1202,7 +1244,7 @@ html, body { overflow-x: clip; }
       if (event === "PASSWORD_RECOVERY") { auth.recovery = true; auth.msg = "Choose a new password."; auth.err = false; if (location.hash !== "#account") location.hash = "account"; else render(); }
       const u = session && session.user;
       if (u && (!supaUser || supaUser.id !== u.id)) { supaUser = u; beginSupaSync(); }
-      if (!u && supaUser) { supaUser = null; if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; if (stopNews) stopNews(); stopNews = null; cloud = null; setSync("local"); render(); }
+      if (!u && supaUser) { supaUser = null; if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; if (stopNews) stopNews(); stopNews = null; if (stopBrain) stopBrain(); stopBrain = null; cloud = null; setSync("local"); render(); }
     });
     const { data } = await supa.auth.getSession();
     if (!data.session) finishBoot("local");
@@ -1227,21 +1269,21 @@ html, body { overflow-x: clip; }
     stopNews = () => { stopped = true; clearInterval(iv); document.removeEventListener("visibilitychange", onVis); news = null; };
   }
   const NEWS_ORDER = ["Ireland", "Politics", "World", "Business", "Sport"];
-  function newsPanel() {
+  function newsPanel(full) {
     if (!news || !news.items.length) return "";
     const items = news.items.filter(x => x && x.headline).slice(0, 16);
     const bySec = {};
     items.forEach(x => { const sec = String(x.section || "News").slice(0, 20); (bySec[sec] ||= []).push(x); });
     const secs = Object.keys(bySec).sort((a, b) => (NEWS_ORDER.indexOf(a) + 1 || 99) - (NEWS_ORDER.indexOf(b) + 1 || 99));
-    const open = !!ui.newsOpen;
+    const open = full || !!ui.newsOpen;
     const story = x => {
       const url = typeof x.url === "string" && /^https:\/\//.test(x.url) ? x.url : null;
-      return `<li><div class="nw-h">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(String(x.headline).slice(0, 160))}</a>` : esc(String(x.headline).slice(0, 160))}</div>${open && x.summary ? `<p class="nw-s">${esc(String(x.summary).slice(0, 300))}</p>` : ""}${x.source ? `<span class="nw-src">${esc(String(x.source).slice(0, 40))}</span>` : ""}</li>`;
+      return `<li><div class="nw-h">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(String(x.headline).slice(0, 160))}</a>` : esc(String(x.headline).slice(0, 160))}</div>${open && x.summary ? `<p class="nw-s">${esc(String(x.summary).slice(0, 300))}</p>` : ""}${x.source ? `<span class="nw-src">${esc(String(x.source).slice(0, 40))}</span>` : ""}${full ? `<button type="button" class="nw-save" data-news-save="${news.items.indexOf(x)}">Save</button>` : ""}</li>`;
     };
     const dayLabel = news.day === todayStr() ? "This morning" : "Yesterday";
     return `<section class="sheet news" style="margin-bottom:16px">
       <div class="news-head"><div><div class="eyebrow">${dayLabel} · ${esc(parse(news.day).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}</div><h2>Morning news</h2></div>
-        <button class="btn small" data-news-toggle>${open ? "Headlines only" : "Read the brief"}</button></div>
+        ${full ? "" : `<button class="btn small" data-news-toggle>${open ? "Headlines only" : "Read the brief"}</button>`}</div>
       <div class="news-cols">${secs.map(sec => `<div class="news-sec"><div class="news-label">${esc(sec)}</div><ul>${(open ? bySec[sec] : bySec[sec].slice(0, 2)).map(story).join("")}</ul></div>`).join("")}</div>
     </section>`;
   }
@@ -1287,7 +1329,7 @@ html, body { overflow-x: clip; }
 
   function beginSupaSync() {
     if (stopSync) stopSync();
-    startInbox(); startNews();
+    startInbox(); startNews(); startBrain();
     if (!hadCache) { booting = true; render(); }
     stopSync = startSync(supaCol(supa, supaUser.id), supaUser.id);
     if (location.hash === "#account" && !auth.recovery) { auth.msg = ""; location.hash = "today"; }
@@ -1372,6 +1414,7 @@ html, body { overflow-x: clip; }
     setSync(state);
     if (booting) { booting = false; }
     render();
+    if (supaUser) scheduleIndex(2500);
   }
   document.addEventListener("focusout", () => { if (remoteWaiting) { const r = remoteWaiting; remoteWaiting = null; setTimeout(() => applyRemote(r), 50); } });
   const hasExamples = () => KINDS.some(k => S[k].some(x => x.ex));
@@ -1481,7 +1524,6 @@ html, body { overflow-x: clip; }
           <div class="summary"><span>${openTasks ? `${openTasks} task${openTasks > 1 ? "s" : ""} to do` : "Nothing due"}</span><span>${events.length} event${events.length === 1 ? "" : "s"}</span><span>${habitsDone}/${S.habits.length} habits</span></div></div>
         <div class="hero-side"><div class="yearbar"><div class="eyebrow">Day ${doy} of ${diy}</div><div class="track"><div class="fill" style="width:${(doy / diy * 100).toFixed(1)}%"></div></div></div>${dayCard(now)}</div>
       </div>
-      ${newsPanel()}
       ${suggestionsPanel()}
       <div class="grid grid-3">
         <section class="sheet"><h2>Due today <small>${dueTasks.filter(t => t.done).length}/${dueTasks.length} done</small></h2>
@@ -1674,6 +1716,7 @@ html, body { overflow-x: clip; }
     if (booting) { remindBar.hidden = true; return; }
     const due = dueReminders();
     document.title = due.length ? `(${due.length}) Daybook` : "Daybook";
+    if (["capture", "brain", "news"].includes(current)) { remindBar.hidden = true; return; } // keep the note flow calm: reminders still chime and show on Today
     if (!due.length) { remindBar.hidden = true; remindBar.innerHTML = ""; return; }
     remindBar.hidden = false;
     const shown = due.length > 1 && !ui.barOpen ? due.slice(0, 1) : due;
@@ -1779,7 +1822,7 @@ html, body { overflow-x: clip; }
     return `<li class="${todo && e.done ? "done" : ""} ${tp ? `has-topic t-${tp.color}` : ""}">
       <span class="time">${esc(e.time || "")}</span>
       ${todo ? `<input type="checkbox" class="check" data-log-done="${e.id}" ${e.done ? "checked" : ""} aria-label="Mark follow-up done">` : '<span class="bullet" aria-hidden="true"></span>'}
-      <div class="txt">${entryHtml(e, { hideOwn: !!S.settings.logGroup })} ${exPill(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
+      <div class="txt">${entryHtml(e, { hideOwn: !!S.settings.logGroup })} ${exPill(e)}${imgThumbs(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
         ${ui.remindEdit === "fu:" + e.id ? `<form class="remind-edit" data-form="entry-remind" data-id="${e.id}"><span class="muted" style="font-size:.8rem">Remind me</span><input type="date" id="re-date-${e.id}" name="date" value="${esc((e.remindAt || "").split("T")[0] || e.date)}" aria-label="Reminder date"><input type="time" id="re-time-${e.id}" name="time" value="${esc((e.remindAt || "").split("T")[1] || "")}" aria-label="Reminder time" required><button class="btn small primary" type="submit">Set</button>${e.remindAt ? `<button class="btn small" type="button" data-clear-remind="${e.id}">Remove</button>` : ""}<button class="btn small" type="button" data-remind-cancel>Cancel</button></form>` : ""}</div>
       <button class="bell-btn ${e.remindAt ? "on" : ""}" data-entry-remind="${e.id}" aria-label="${e.remindAt ? "Change reminder" : "Add a reminder"}" title="${e.remindAt ? "Change reminder" : "Remind me"}">${BELL}</button>
       ${delBtn("log", e.id, e.text)}</li>`;
@@ -1983,7 +2026,7 @@ html, body { overflow-x: clip; }
     const map = {};
     const add = (name, date, text, area) => { const k = name.toLowerCase(); (map[k] ||= { key: k, name, mentions: [] }).mentions.push({ date, text, area }); };
     const scan = (text, date, area) => { if (!areas.includes(area)) return; let m; MENTION_RE.lastIndex = 0; while ((m = MENTION_RE.exec(text))) add(m[2], date, text, area); };
-    S.log.forEach(e => scan(e.text, e.date, e.area));
+    S.log.forEach(e => { scan(e.text, e.date, e.area); if (areas.includes(e.area)) (e.people || []).forEach(n => { if (!e.text.toLowerCase().includes("@" + n.toLowerCase())) add(n, e.date, e.text, e.area); }); });
     Object.entries(S.dayNotes).forEach(([k, v]) => { const [date, area] = k.split("|"); v.split(/\n+/).forEach(line => scan(line, date, area)); });
     Object.entries(S.people).forEach(([k, p]) => { if (!map[k]) map[k] = { key: k, name: p.name || k, mentions: [] }; else if (p.name) map[k].name = p.name; });
     const today = todayStr();
@@ -2528,27 +2571,494 @@ html, body { overflow-x: clip; }
     </div></details>`;
   }
 
-  const views = { today: viewToday, tasks: viewTasks, habits: viewRoutines, routines: viewRoutines, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog, account: viewAccount };
-  let current = "today";
+  const views = { capture: viewCapture, brain: viewBrain, news: viewNews, more: viewMore, today: viewToday, tasks: viewTasks, habits: viewRoutines, routines: viewRoutines, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog, account: viewAccount };
+  let current = "capture";
+  const navOf = v => ["capture", "brain", "news", "money"].includes(v) ? v : "more";
   function render(keepFocus) {
     const active = keepFocus && document.activeElement && document.activeElement.id;
     if (booting) { app.innerHTML = '<div class="loading"><h2>Loading your Daybook…</h2><p>Fetching your synced entries.</p></div>'; return; }
     const openDetails = [...app.querySelectorAll("details[id]")].filter(d => d.open).map(d => d.id);
-    const banner = hasExamples() ? `<div class="banner"><span>You're looking at example entries so you can see how it works. Add your own anytime.</span><button class="btn small" data-confirm="clear-examples">Remove examples</button></div>` : "";
+    const banner = hasExamples() && current !== "capture" ? `<div class="banner"><span>You're looking at example entries so you can see how it works. Add your own anytime.</span><button class="btn small" data-confirm="clear-examples">Remove examples</button></div>` : "";
     const signin = !isFramed() && supa && !supaUser && current !== "account" ? `<div class="banner"><span>Sign in with your email to keep Daybook up to date on all your devices.</span><a href="#account" class="btn small" style="text-decoration:none;margin-left:auto">Sign in</a></div>` : "";
-    app.innerHTML = signin + (current === "account" ? "" : banner) + views[current]() + (current === "account" ? "" : backupPanel());
+    let body;
+    try { body = views[current](); }
+    catch (err) { console.error(err); body = `<section class="sheet"><h2>This section hit a problem</h2><p class="muted" style="margin:6px 0 0">${esc((err && err.message) || err)}. Your notes are safe and the rest of Daybook still works.</p></section>`; }
+    app.innerHTML = signin + (current === "account" ? "" : banner) + body + (current === "more" ? backupPanel() : "");
     openDetails.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
-    document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === current ? "page" : "false"));
+    document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === navOf(current) ? "page" : "false"));
     if (active) document.getElementById(active)?.focus();
     updateReminderBar();
-    fab.hidden = booting || current === "account";
+    fab.hidden = booting || current === "account" || current === "capture";
+    if (current === "capture") autosize(document.getElementById("cap-text"));
+    hydrateImages(app);
   }
   function route() {
     const h = location.hash.replace("#", "");
-    current = views[h] ? h : "today";
+    current = views[h] ? h : "capture";
     render(); window.scrollTo(0, 0);
+    if (current === "capture" && matchMedia("(pointer: fine)").matches) document.getElementById("cap-text")?.focus();
   }
   function commit(msg) { save(); render(true); if (msg) toast(msg); }
+
+  // ================= SECOND BRAIN: capture, auto-organise, recall =================
+  // Capture never asks you to file anything. Work/Life, topic and people are worked out on save (and corrected by the AI
+  // layer in the background); everything is indexed for smart search through the "brain" edge function.
+  const BRAIN_SEED = {
+    work: "meeting meetings stakeholder stakeholders project deadline client manager team report reporting dashboard sql redshift query queries model models pricing trading analysis analytics deck slides email budget review sprint launch kpi data pipeline boss colleague colleagues office jira presentation workshop squad betfair margin odds bets bookmaker customers customer revenue strategy roadmap appraisal eoy interview hiring standup call teams slack laptop notebook python retrain feature product onboarding",
+    life: "kids kid creche crèche baby toddler school house home boiler plumber garden dinner lunch breakfast mam dad mum wife husband partner family birthday doctor dentist shopping groceries car nct holiday weekend gym hurling camogie club training parish bins laundry washing cooking recipe nappies bedtime sleep potty christmas present presents gift gifts painting decorating window windows fridge hoover hoovering clean cleaning tidy bathroom kitchen bedroom mortgage rent",
+  };
+  const BSTOP = new Set("the and for with that this from have has had was were are you your our their them they then than there what when where which who will would could should about into over just also been being but not all any can did does doing done get got its let lot more most much need now one only other out own same some such too very way want went here how why yes yet ive ill okay today tomorrow yesterday week".split(" "));
+  const btoks = t => (String(t).toLowerCase().match(/[a-zà-ú][a-zà-ú'-]{2,}/g) || []).filter(w => !BSTOP.has(w));
+  let amCache = null;
+  function areaModel() {
+    const key = S.log.length + ":" + ((S.log[S.log.length - 1] || {}).id || "");
+    if (amCache && amCache.key === key) return amCache;
+    const m = { work: {}, life: {} }, n = { work: 0, life: 0 };
+    const add = (a, w, k) => { m[a][w] = (m[a][w] || 0) + k; n[a] += k; };
+    Object.entries(BRAIN_SEED).forEach(([a, s]) => s.split(" ").forEach(w => add(a, w, 3)));
+    S.log.forEach(e => { if (e.ex || !m[e.area]) return; btoks(e.text).forEach(w => add(e.area, w, 1)); });
+    return (amCache = { key, m, n });
+  }
+  function guessArea(text, topicId, people) {
+    const t = topicById(topicId); if (t && (t.area === "work" || t.area === "life")) return t.area;
+    const M = areaModel(); let d = 0;
+    btoks(text).forEach(w => { const a = M.m.work[w] || 0, b = M.m.life[w] || 0; if (a || b) d += Math.log(((a + 0.5) / (M.n.work + 1)) / ((b + 0.5) / (M.n.life + 1))); });
+    (people || []).forEach(p => { const k = p.toLowerCase(); S.log.forEach(e => { if (!e.ex && (e.text.toLowerCase().includes("@" + k) || (e.people || []).some(x => x.toLowerCase() === k))) d += e.area === "work" ? 0.4 : -0.4; }); });
+    if (Math.abs(d) < 0.4) return S.settings.lastCapArea === "work" ? "work" : "life";
+    return d > 0 ? "work" : "life";
+  }
+  let pnCache = null;
+  function knownNames() {
+    const key = S.log.length + ":" + Object.keys(S.people).length;
+    if (pnCache && pnCache.key === key) return pnCache.names;
+    const map = new Map();
+    Object.values(S.people).forEach(p => { if (p && p.name) map.set(p.name.toLowerCase(), p.name); });
+    S.log.forEach(e => { let m; MENTION_RE.lastIndex = 0; while ((m = MENTION_RE.exec(e.text))) map.set(m[2].toLowerCase(), m[2]); });
+    pnCache = { key, names: [...map.values()].filter(n => n.length >= 3) };
+    return pnCache.names;
+  }
+  const knownPeopleIn = text => knownNames().filter(n => new RegExp("(^|[^@A-Za-z])" + escRe(n[0].toUpperCase() + n.slice(1)) + "(?![A-Za-z])").test(text));
+  function detectCapture(raw, forcedArea) {
+    let text = raw.trim(), kind = "note", remind = null;
+    const todo = text.match(/^(?:todo|to-do|to do|\[ ?\]|remind me(?: to)?|remember to)\s*[:\-–]?\s*/i);
+    if (todo) { kind = "todo"; if (!/^remind|^remember/i.test(todo[0]) && text.length > todo[0].length) text = text.slice(todo[0].length); }
+    if (kind === "todo") {
+      const tm = text.match(/\b(?:at|by)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b/i);
+      if (tm) {
+        let h = +tm[1]; const mi = tm[2] ? +tm[2] : 0;
+        if (tm[3]) { if (/pm/i.test(tm[3]) && h < 12) h += 12; if (/am/i.test(tm[3]) && h === 12) h = 0; } else if (h < 8) h += 12;
+        if (h < 24 && mi < 60) remind = { time: pad(h) + ":" + pad(mi), tomorrow: /\btomorrow\b/i.test(text) };
+      }
+    }
+    const tags = [...text.matchAll(HASH_RE)].map(m => m[2]);
+    let topic = (tags.map(topicByTag).find(Boolean) || {}).id || null;
+    if (!topic) {
+      const low = text.toLowerCase();
+      const hit = S.topics.filter(t => !t.archived && t.name.length >= 3).find(t => new RegExp("(^|[^a-z0-9])" + escRe(t.name.toLowerCase()) + "($|[^a-z0-9])").test(low));
+      if (hit) topic = hit.id;
+    }
+    const people = knownPeopleIn(text);
+    const area = forcedArea || guessArea(text, topic, people);
+    if (tags.length) topic = topic || topicsFromText(text, area);
+    return { text, kind, remind, topic, people, area, auto: !forcedArea };
+  }
+  async function captureSave(o) {
+    const raw = (o.text || "").trim(), imgs = o.images || [];
+    if (!raw && !imgs.length) { toast("Type something first"); return null; }
+    const d = detectCapture(raw, o.area || null), date = o.date || todayStr(), id = uid();
+    let paths = [];
+    if (imgs.length) { paths = await uploadImages(id, imgs); if (!paths) return null; }
+    let remindAt = null;
+    if (d.remind) remindAt = (d.remind.tomorrow ? ymd(addDays(parse(date), 1)) : date) + "T" + d.remind.time;
+    const e = { id, date, area: d.area, time: date === todayStr() ? nowTime() : "", text: d.text || "Screenshot", kind: d.kind, done: false, source: o.source || "capture",
+      ...(d.auto ? { autoArea: true } : {}), ...(d.topic ? { topic: d.topic } : {}), ...(d.people.length ? { people: d.people } : {}), ...(paths.length ? { images: paths } : {}), ...(remindAt ? { remindAt } : {}) };
+    S.log.push(e); S.settings.lastCapArea = d.area;
+    const bits = [(d.area === "work" ? "Work" : "Life") + (d.auto ? " (auto)" : "")];
+    const tp = topicById(d.topic); if (tp) bits.push("#" + tp.name);
+    if (d.people.length) bits.push(d.people.map(p => "@" + p).join(" "));
+    if (d.kind === "todo") bits.push(remindAt ? "to-do, reminder " + remindWhen(remindAt) : "to-do");
+    if (o.before) o.before();
+    commit("Saved · " + bits.join(" · "));
+    return e;
+  }
+
+  // ----- screenshots (Supabase Storage, private to you) -----
+  async function compressImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise(res => c.toBlob(res, "image/jpeg", 0.82));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function uploadImages(id, imgs) {
+    if (!supa || !supaUser) { toast("Sign in to save screenshots"); return null; }
+    const out = [];
+    try {
+      for (let i = 0; i < imgs.length; i++) {
+        const path = `${supaUser.id}/${id}-${i}.jpg`;
+        const { error } = await supa.storage.from("daybook-images").upload(path, imgs[i].blob, { contentType: "image/jpeg", upsert: true });
+        if (error) throw error; out.push(path);
+      }
+    } catch (err) { toast("Couldn't upload the screenshot. Check your connection and try again"); return null; }
+    return out;
+  }
+  const imgUrls = {};
+  async function hydrateImages(root) {
+    if (!supa || !supaUser) return;
+    const els = [...(root || document).querySelectorAll("img[data-img]")].filter(el => !el.getAttribute("src"));
+    if (!els.length) return;
+    const need = [...new Set(els.map(el => el.dataset.img).filter(p => !imgUrls[p] || imgUrls[p].exp < Date.now()))];
+    try { if (need.length) { const { data } = await supa.storage.from("daybook-images").createSignedUrls(need, 3600); (data || []).forEach(r => { if (r.signedUrl) imgUrls[r.path] = { url: r.signedUrl, exp: Date.now() + 3300e3 }; }); } } catch (err) {}
+    els.forEach(el => { const u = imgUrls[el.dataset.img]; if (u) { el.src = u.url; const a = el.closest("a"); if (a) a.href = u.url; } });
+  }
+  const imgThumbs = e => (e && (e.images || []).length) ? `<div class="cap-imgs">${e.images.map(p => `<a target="_blank" rel="noopener noreferrer"><img data-img="${esc(p)}" alt="Screenshot"></a>`).join("")}</div>` : "";
+
+  // ----- everything searchable, in one list -----
+  function corpus(withEx) {
+    const out = [];
+    S.log.forEach(e => { if ((withEx || !e.ex) && (e.text || "").trim()) out.push({ id: e.id, type: "log", date: e.date, area: e.area, text: e.text, e }); });
+    S.notes.forEach(n => { if ((withEx || !n.ex) && ((n.title || "") + (n.body || "")).trim()) out.push({ id: "note:" + n.id, type: "note", date: ymd(new Date(n.updated || Date.now())), area: null, text: (n.title ? n.title + "\n" : "") + (n.body || ""), n }); });
+    Object.entries(S.dayNotes).forEach(([k, v]) => { if (v && v.trim()) { const [date, area] = k.split("|"); out.push({ id: "day:" + k, type: "day", date, area, text: v, k }); } });
+    return out;
+  }
+  const corpusById = withEx => { const m = new Map(); corpus(withEx).forEach(c => m.set(c.id, c)); return m; };
+  const effArea = c => c.area || (brain.ai[c.id] || {}).area || null;
+  const byRecent = (a, b) => b.date.localeCompare(a.date) || ((b.e && b.e.time) || "").localeCompare((a.e && a.e.time) || "");
+  function localSearch(q, area) {
+    const qt = btoks(q), phrase = q.trim().toLowerCase();
+    if (!qt.length && phrase.length < 2) return [];
+    return corpus(true).filter(c => !area || effArea(c) === area).map(c => {
+      const ai = brain.ai[c.id], tp = c.e ? topicById(c.e.topic) : null;
+      const hay = (c.text + " " + (ai ? [ai.summary, ...(ai.themes || []), ...(ai.takeaways || []), ...(ai.decisions || [])].join(" ") : "") + " " + (tp ? tp.name : "") + " " + ((c.e && c.e.people) || []).join(" ")).toLowerCase();
+      let s = 0;
+      qt.forEach(w => { const stem = w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w; if (new RegExp("(^|[^a-z])" + escRe(stem)).test(hay)) s += 1; else if (hay.includes(stem)) s += 0.4; });
+      if (phrase.length > 3 && hay.includes(phrase)) s += 2;
+      if (!s) return null;
+      return { c, s: s / Math.max(1, qt.length) + Math.max(0, 0.3 - daysBetween(c.date, todayStr()) / 365) };
+    }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 25);
+  }
+
+  // ----- background index + AI layer -----
+  const brain = { ai: {}, themes: [], loaded: false, busy: false, err: "" };
+  const bhash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const idxKey = () => "daybook.idx." + (supaUser ? supaUser.id : "");
+  let idxTimer = null, indexing = false, orgAt = 0, stopBrain = null;
+  function scheduleIndex(ms) { if (!supa || !supaUser) return; clearTimeout(idxTimer); idxTimer = setTimeout(runIndex, ms ?? 2500); }
+  async function brainCall(action, payload) {
+    const { data, error } = await supa.functions.invoke("brain", { body: { action, ...(payload || {}) } });
+    if (error) throw error; if (data && data.error) throw new Error(data.error); return data;
+  }
+  function renderSoft() { if (!typing() && quickEl.hidden && readerEl.hidden) render(true); }
+  async function runIndex() {
+    if (!supa || !supaUser || indexing || booting) return;
+    indexing = true; let more = false, changed = false;
+    try {
+      let done = {}; try { done = JSON.parse(localStorage.getItem(idxKey()) || "{}"); } catch (e) {}
+      const keep = () => { try { localStorage.setItem(idxKey(), JSON.stringify(done)); } catch (e) {} };
+      const items = corpus(false), live = new Set(items.map(c => c.id));
+      const gone = Object.keys(done).filter(id => !live.has(id)).slice(0, 200);
+      if (gone.length) { await brainCall("delete", { ids: gone }); gone.forEach(id => { delete done[id]; delete brain.ai[id]; }); keep(); changed = true; }
+      const sig = c => bhash(c.text + "|" + (c.area || ""));
+      const todo = items.filter(c => done[c.id] !== sig(c)).sort(byRecent);
+      const batch = todo.slice(0, 6);
+      if (batch.length) {
+        brain.busy = true;
+        const r = await brainCall("index", { items: batch.map(c => ({ id: c.id, day: c.date, area: c.area || null, auto: c.type === "note" || !!(c.e && c.e.autoArea), text: c.text.slice(0, 40000) })) });
+        batch.forEach(c => { if (r.indexed && r.indexed[c.id]) done[c.id] = sig(c); });
+        Object.entries(r.ai || {}).forEach(([id, a]) => { brain.ai[id] = { ...a, entry_id: id }; });
+        keep(); applyAiAreas(); changed = true; more = todo.length > batch.length;
+      }
+      brain.err = "";
+    } catch (err) { brain.err = "Organising paused: " + String((err && err.message) || err); }
+    finally { indexing = false; brain.busy = false; }
+    if (more) scheduleIndex(600);
+    else if (changed || (brain.loaded && !brain.themes.length)) organizeSoon(changed);
+    if (current === "brain" || current === "capture") renderSoft();
+  }
+  function organizeSoon(force) {
+    if (!supa || !supaUser) return;
+    if (Date.now() - orgAt < (force ? 90e3 : 15 * 60e3)) return;
+    orgAt = Date.now();
+    brainCall("organize").then(() => pullBrain()).catch(() => {});
+  }
+  function applyAiAreas() {
+    let ch = false;
+    S.log.forEach(e => {
+      const a = brain.ai[e.id];
+      if (e.autoArea === true && a && (a.area === "work" || a.area === "life")) { if (a.area !== e.area) e.area = a.area; e.autoArea = "ai"; ch = true; }
+    });
+    if (ch) save();
+  }
+  async function pullBrain() {
+    if (!supa || !supaUser) return;
+    const id = supaUser.id;
+    try {
+      const [a, t] = await Promise.all([
+        supa.from("daybook_ai").select("entry_id,summary,area,themes,decisions,takeaways,people,updated_at").eq("user_id", id).limit(5000),
+        supa.from("daybook_themes").select("area,name,summary,takeaways,entry_ids,last_day,updated_at").eq("user_id", id),
+      ]);
+      if (!a.error) { const m = {}; (a.data || []).forEach(r => { m[r.entry_id] = r; }); brain.ai = m; }
+      if (!t.error) brain.themes = t.data || [];
+      brain.loaded = true; applyAiAreas();
+    } catch (err) {}
+    if (current === "brain" || current === "capture") renderSoft();
+  }
+  function startBrain() {
+    if (stopBrain) stopBrain();
+    pullBrain(); scheduleIndex(3000);
+    const iv = setInterval(() => { if (!document.hidden) pullBrain(); }, 10 * 60000);
+    const onVis = () => { if (!document.hidden) { pullBrain(); scheduleIndex(1500); } };
+    document.addEventListener("visibilitychange", onVis);
+    stopBrain = () => { clearInterval(iv); clearTimeout(idxTimer); document.removeEventListener("visibilitychange", onVis); brain.ai = {}; brain.themes = []; brain.loaded = false; };
+  }
+
+  // ----- note card + reader -----
+  const areaPill = (area, auto) => area ? `<span class="pill chip-${area}">${area === "work" ? "Work" : "Life"}${auto ? " · auto" : ""}</span>` : "";
+  function noteCard(c, q) {
+    const ai = brain.ai[c.id], e = c.e, tp = e ? topicById(e.topic) : null;
+    const text = c.text.length > 360 ? c.text.slice(0, 360) + "…" : c.text;
+    const kindPill = c.type === "note" ? '<span class="pill">Note</span>' : c.type === "day" ? '<span class="pill">Day notes</span>' : e && e.kind === "todo" ? `<span class="pill ${e.done ? "" : "high"}">To-do${e.done ? " done" : ""}</span>` : "";
+    return `<li><button type="button" class="ncard" data-read="${esc(c.id)}">
+      <span class="ncard-meta"><span class="pill">${esc(relDay(c.date))}${e && e.time ? " · " + esc(e.time) : ""}</span>${areaPill(effArea(c), e && e.autoArea)}${tp ? `<span class="tchip t-${tp.color}">#${esc(tp.name)}</span>` : ""}${kindPill}${e && (e.images || []).length ? '<span class="pill">Screenshot</span>' : ""}${exPill(e || {})}</span>
+      <span class="ncard-text">${q ? hilite(text, q) : withMentions(esc(text), true)}</span>
+      ${ai && ai.summary ? `<span class="ncard-ai"><span class="serif">In short</span> · ${esc(ai.summary)}</span>` : ""}
+    </button></li>`;
+  }
+  const readerEl = document.createElement("div"); readerEl.className = "quick"; readerEl.hidden = true; document.body.appendChild(readerEl);
+  function openReader(id) { ui.read = id; ui.readEdit = false; renderReader(); readerEl.hidden = false; document.body.classList.add("quick-open"); }
+  function closeReader() { readerEl.hidden = true; ui.read = null; document.body.classList.remove("quick-open"); }
+  function renderReader() {
+    const c = corpusById(true).get(ui.read); if (!c) { closeReader(); return; }
+    const e = c.e, ai = brain.ai[c.id], area = effArea(c);
+    const list = (label, xs) => xs && xs.length ? `<div><div class="eyebrow">${label}</div><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+    const body = ui.readEdit
+      ? `<textarea id="reader-edit" aria-label="Edit note">${esc(c.text)}</textarea>`
+      : `<div class="reader-text">${e ? entryHtml(e, { plain: true }) : withMentions(esc(c.text), true)}</div>`;
+    readerEl.innerHTML = `<div class="quick-back" data-rd-close></div>
+      <div class="quick-sheet reader" role="dialog" aria-modal="true" aria-label="Note">
+        <div class="quick-head"><div class="eyebrow">${esc(fmtLong(parse(c.date)))}${e && e.time ? " · " + esc(e.time) : ""}${c.type === "note" ? " · Note" : c.type === "day" ? " · Day notes" : ""}</div><button class="icon-btn" data-rd-close aria-label="Close" style="font-size:1.3rem;line-height:1">✕</button></div>
+        ${e ? `<div class="seg" role="group" aria-label="Work or life"><button type="button" data-rd-area="work" aria-pressed="${e.area === "work"}">Work</button><button type="button" data-rd-area="life" aria-pressed="${e.area === "life"}">Life</button></div>${e.autoArea ? '<span class="muted" style="font-size:.78rem;margin-top:-6px">Filed automatically. Tap to change.</span>' : ""}` : areaPill(area)}
+        ${body}
+        ${imgThumbs(e)}
+        ${ai && (ai.summary || (ai.decisions || []).length || (ai.takeaways || []).length || (ai.themes || []).length) ? `<div class="reader-ai">
+          ${ai.summary ? `<div><div class="eyebrow">In short</div>${esc(ai.summary)}</div>` : ""}
+          ${list("Decisions", ai.decisions)}${list("Takeaways", ai.takeaways)}
+          ${(ai.themes || []).length ? `<div class="ncard-meta">${ai.themes.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}</div>` : supaUser ? '<p class="muted" style="margin:0;font-size:.85rem">Being organised in the background…</p>' : ""}
+        <div class="row-actions">
+          ${e ? `<button class="btn small" data-rd-edit>${ui.readEdit ? "Done" : "Edit"}</button>` : ""}
+          ${e && e.kind === "todo" ? `<button class="btn small" data-rd-done>${e.done ? "Mark not done" : "Mark done"}</button>` : ""}
+          ${c.type === "note" ? `<button class="btn small" data-rd-note="${esc(c.n.id)}">Open in Notes</button>` : `<button class="btn small" data-rd-day="${esc(c.date)}">Open the day</button>`}
+          ${e ? `<button class="btn small danger" data-rd-del style="margin-left:auto">Delete</button>` : ""}
+        </div>
+      </div>`;
+    hydrateImages(readerEl);
+  }
+  readerEl.addEventListener("click", ev => {
+    const b = ev.target.closest("button, .quick-back"); if (!b) return;
+    if (b.hasAttribute("data-rd-close")) { closeReader(); render(true); return; }
+    const c = corpusById(true).get(ui.read); if (!c) return closeReader();
+    const e = c.e;
+    if (b.dataset.rdArea && e) { e.area = b.dataset.rdArea; delete e.autoArea; save(); renderReader(); toast(`Moved to ${e.area === "work" ? "Work" : "Life"}`); }
+    else if (b.hasAttribute("data-rd-edit") && e) {
+      if (ui.readEdit) { const t = document.getElementById("reader-edit"); if (t && t.value.trim()) { e.text = t.value.trim(); save(); } ui.readEdit = false; }
+      else ui.readEdit = true;
+      renderReader(); document.getElementById("reader-edit")?.focus();
+    }
+    else if (b.hasAttribute("data-rd-done") && e) { e.done = !e.done; e.doneDate = e.done ? todayStr() : null; save(); renderReader(); }
+    else if (b.dataset.rdDay) { closeReader(); ui.logDate = b.dataset.rdDay; ui.logMode = "day"; ui.logQ = ""; if (location.hash !== "#log") location.hash = "log"; else render(); }
+    else if (b.dataset.rdNote) { closeReader(); ui.noteId = b.dataset.rdNote; if (location.hash !== "#notes") location.hash = "notes"; else render(); }
+    else if (b.hasAttribute("data-rd-del") && e) {
+      if (!arm(b)) return;
+      S.log = S.log.filter(x => x.id !== e.id);
+      if ((e.images || []).length && supa && supaUser) supa.storage.from("daybook-images").remove(e.images).catch(() => {});
+      closeReader(); commit("Deleted");
+    }
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !readerEl.hidden) { closeReader(); render(true); } });
+
+  // ----- views: Capture, Brain, News, More -----
+  const capState = { date: null, area: "", imgs: [] };
+  let capDraft = ""; try { capDraft = localStorage.getItem("daybook.draft") || ""; } catch (e) {}
+  let draftTimer;
+  function setDraft(v) { capDraft = v; clearTimeout(draftTimer); draftTimer = setTimeout(() => { try { if (v) localStorage.setItem("daybook.draft", v); else localStorage.removeItem("daybook.draft"); } catch (e) {} }, 300); }
+  async function addCapFiles(files) {
+    const list = [...(files || [])].filter(f => /^image\//.test(f.type));
+    if (!list.length) return false;
+    if (!supa || !supaUser) { toast("Sign in to save screenshots"); return true; }
+    for (const f of list.slice(0, Math.max(0, 4 - capState.imgs.length))) {
+      try { const blob = await compressImage(f); if (blob) capState.imgs.push({ blob, url: URL.createObjectURL(blob) }); } catch (err) { toast("Couldn't read that image"); }
+    }
+    render(); const t = document.getElementById("cap-text"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    return true;
+  }
+  function autosize(t) { if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, window.innerHeight * 0.6) + "px"; }
+  function viewCapture() {
+    const now = new Date(), today = todayStr(), d = capState.date || today;
+    const recent = corpus(true).filter(c => c.type !== "day").sort(byRecent).slice(0, 6);
+    const openTodos = S.log.filter(e => e.kind === "todo" && !e.done && !e.ex).length + S.tasks.filter(t => !t.done && t.due && t.due <= today && !t.ex).length;
+    const pending = supaUser && brain.loaded ? corpus(false).filter(c => !brain.ai[c.id]).length : 0;
+    return `
+      <div class="view-head cap-head"><div><div class="eyebrow">${esc(fmtLong(now))}</div><h1>What's on your mind?</h1><p class="tagline-sm">Dump it here. Daybook files it for you.</p></div></div>
+      <section class="sheet">
+        <form data-form="capture" class="cap-form">
+          <div class="cap-box" id="cap-drop">
+            <textarea id="cap-text" name="text" rows="5" placeholder="A thought, meeting notes, something to remember, a screenshot… No need to tag or file anything." aria-label="Brain dump">${esc(capDraft)}</textarea>
+            ${micBtn("cap-text")}
+          </div>
+          ${capState.imgs.length ? `<div class="cap-imgs">${capState.imgs.map((im, i) => `<span class="cap-pend"><img src="${im.url}" alt="Screenshot to attach"><button type="button" class="icon-btn" data-cap-unimg="${i}" aria-label="Remove screenshot">✕</button></span>`).join("")}</div>` : ""}
+          <div class="cap-bar">
+            <input type="date" id="cap-date" name="date" value="${d}" aria-label="Date" title="Date (today unless you change it)">
+            <div class="seg" role="group" aria-label="Work or life">${[["", "Auto"], ["work", "Work"], ["life", "Life"]].map(([k, l]) => `<button type="button" data-cap-area="${k}" aria-pressed="${capState.area === k}">${l}</button>`).join("")}</div>
+            <label class="btn small cap-attach">Screenshot<input type="file" accept="image/*" id="cap-file" multiple hidden></label>
+            <button class="btn primary" type="submit">Save</button>
+          </div>
+          <p class="muted cap-hint">Nothing to pick. Daybook works out Work or Life, who it's about and the project. Start with “todo” or “remind me… at 3pm” for a to-do. Paste or drop screenshots straight in.</p>
+        </form>
+      </section>
+      <section class="sheet" style="margin-top:16px"><h2>Just captured <a href="#brain" class="btn small" style="text-decoration:none">Ask your notes</a></h2>
+        ${recent.length ? `<ul class="nlist">${recent.map(c => noteCard(c)).join("")}</ul>` : '<p class="empty">Nothing yet. Your first brain dump will show up here.</p>'}
+        ${pending ? `<p class="brain-status">${pending} note${pending === 1 ? "" : "s"} being organised in the background…</p>` : ""}
+      </section>
+      <div class="secondary-strip">${dueReminders().length ? `<a href="#today">${dueReminders().length} reminder${dueReminders().length === 1 ? "" : "s"} due</a> · ` : ""}${openTodos ? `<a href="#today">${openTodos} to-do${openTodos === 1 ? "" : "s"} open</a> · ` : ""}<a href="#today">Today</a> · <a href="#log">Daily log</a> · <a href="#routines">Routines</a></div>`;
+  }
+  const THEME_COLORS = ["blue", "green", "orange", "pink", "purple", "teal", "red", "yellow"];
+  const themeColor = n => THEME_COLORS[parseInt(bhash(n), 36) % THEME_COLORS.length];
+  const linkCites = (html, ids) => html.replace(/\[(\d+)\]/g, (m, n) => ids[n - 1] ? `<button type="button" class="cite" data-read="${esc(ids[n - 1])}" aria-label="Open note ${n}">${n}</button>` : m);
+  function askResults(A) {
+    const byId = corpusById(true), seen = new Set(), out = [];
+    const push = id => { const c = byId.get(id); if (c && !seen.has(c.id) && (!A.area || effArea(c) === A.area)) { seen.add(c.id); out.push(c); } };
+    if (A.ids) { A.ids.forEach(push); return out; }
+    (A.strong || []).forEach(push);
+    (A.local || []).forEach(({ c }) => push(c.id));
+    (A.sem || []).forEach(m => { if (m.score > 0.8) push(m.id); });
+    return out.slice(0, 15);
+  }
+  async function runAsk(q, area) {
+    q = (q || "").trim();
+    if (!q) { ui.ask = null; render(); return; }
+    const A = { q, area, local: localSearch(q, area), loading: !!(supa && supaUser), sem: [], strong: [], answer: "", source: "" };
+    ui.ask = A; render();
+    if (!A.loading) return;
+    try { const r = await brainCall("ask", { q, area: area || null }); Object.assign(A, { sem: r.matches || [], strong: r.strong || [], answer: r.answer || "", source: r.source || "" }); }
+    catch (err) { A.err = "Smart search isn't reachable right now, so these are keyword matches."; }
+    A.loading = false;
+    if (ui.ask === A) render();
+  }
+  function viewBrain() {
+    const area = ui.brainArea || "", A = ui.ask, byId = corpusById(true);
+    const inArea = c => !area || effArea(c) === area;
+    const seg = `<div class="seg" role="group" aria-label="Filter">${[["", "Everything"], ["work", "Work"], ["life", "Life"]].map(([k, l]) => `<button type="button" data-brain-area="${k}" aria-pressed="${area === k}">${l}</button>`).join("")}</div>`;
+    let results = "";
+    if (A) {
+      const res = askResults(A);
+      let ans = "";
+      if (A.source === "ai" && A.answer) ans = `<div class="answer"><div class="eyebrow">Answer from your notes</div>${linkCites(esc(A.answer), A.strong || [])}</div>`;
+      else if (A.source === "lines" && A.answer) { let lines = []; try { lines = JSON.parse(A.answer); } catch (e) {} if (lines.length) ans = `<div class="answer"><div class="eyebrow">Most relevant lines</div><ul class="answer-lines">${lines.map(l => `<li>“${esc(l.text)}” <button type="button" class="cite" data-read="${esc(l.id)}">${esc(l.day ? fmtShort(l.day) : "open")}</button></li>`).join("")}</ul></div>`; }
+      results = `<div class="ask-results">
+        ${A.title ? `<h3 style="margin:14px 0 4px">${esc(A.title)}</h3>` : ""}
+        ${A.loading ? '<p class="brain-status">Searching your notes…</p>' : ""}${ans}${A.err ? `<p class="brain-status">${esc(A.err)}</p>` : ""}
+        ${res.length ? `<div class="eyebrow" style="margin:12px 0 2px">From your notes · ${res.length}</div><ul class="nlist">${res.map(c => noteCard(c, A.ids ? "" : A.q)).join("")}</ul>` : A.loading ? "" : '<p class="empty">Nothing in your notes about that yet.</p>'}
+        <button class="btn small" data-ask-clear style="margin-top:8px">Clear</button></div>`;
+    }
+    const themes = brain.themes.filter(t => !area || t.area === area).sort((a, b) => (b.last_day || "").localeCompare(a.last_day || ""));
+    const topicsUsed = S.topics.filter(t => !t.archived && (!area || t.area === area)).map(t => ({ t, n: S.log.filter(e => e.topic === t.id).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 10);
+    const ppl = peopleIndex(area ? [area] : ["work", "life"]).filter(p => p.mentions.length).sort((a, b) => b.mentions.length - a.mentions.length).slice(0, 10);
+    const themeHtml = themes.length ? `<div class="tboard">${themes.map(t => `<article class="tcard t-${themeColor(t.name)}">
+        <div class="tcard-head"><div class="row-main"><h3>${esc(t.name)}</h3><div class="row-meta">${area ? "" : areaPill(t.area)}<span class="pill">${(t.entry_ids || []).length} notes</span>${t.last_day ? `<span class="pill">${esc(relDay(t.last_day))}</span>` : ""}</div></div></div>
+        ${t.summary ? `<p class="theme-sum">${esc(t.summary)}</p>` : ""}
+        ${(t.takeaways || []).length ? `<ul class="theme-tk">${t.takeaways.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <div><button class="btn small" data-theme="${esc(t.area + "|" + t.name)}">See the notes</button></div></article>`).join("")}</div>`
+      : `<p class="muted" style="margin:0 0 10px;font-size:.9rem">${supaUser ? (brain.loaded ? "Themes appear once a few related notes build up. Keep dumping." : "Loading…") : "Sign in to have notes grouped into themes automatically."}</p>`;
+    const emerging = topicsUsed.length || ppl.length ? `<div class="ask-egs">${topicsUsed.map(({ t, n }) => `<button type="button" class="tchip t-${t.color}" data-ask-eg="${esc(t.name)}">#${esc(t.name)} · ${n}</button>`).join("")}${ppl.map(p => `<button type="button" class="mention" data-ask-eg="${esc(p.name)}">@${esc(p.name)} · ${p.mentions.length}</button>`).join("")}</div>` : "";
+    const tk = [];
+    Object.values(brain.ai).forEach(a => { const c = byId.get(a.entry_id); if (!c || !inArea(c)) return; (a.decisions || []).forEach(x => tk.push({ k: "Decision", x, c })); (a.takeaways || []).forEach(x => tk.push({ k: "Takeaway", x, c })); });
+    tk.sort((a, b) => byRecent(a.c, b.c));
+    const all = corpus(true).filter(inArea).sort(byRecent), lim = ui.browseLimit || 20;
+    const pending = supaUser && brain.loaded ? corpus(false).filter(c => !brain.ai[c.id]).length : 0;
+    const status = !supaUser ? (isFramed() ? "Search works on everything on this device. AI organising runs on the web version." : "Search works on everything on this device. Sign in to switch on AI organising and smart search.")
+      : brain.err ? brain.err : brain.busy || pending ? `Organising ${pending || "new"} note${pending === 1 ? "" : "s"} in the background…` : brain.loaded ? `All ${corpus(false).length} notes organised.` : "";
+    return `
+      <div class="view-head"><div><div class="eyebrow">Second brain</div><h1>Ask your notes</h1><p class="tagline-sm">Everything you've dumped, organised for you.</p></div></div>
+      <section class="sheet" style="margin-bottom:16px">
+        <form data-form="ask" class="ask-form"><div class="la-text"><input type="text" id="ask-q" name="q" value="${esc(A && !A.ids ? A.q : "")}" placeholder="Ask anything, e.g. what did we agree on Q1 targets?" aria-label="Ask your notes" autocomplete="off" enterkeyhint="search">${micBtn("ask-q")}</div>
+          <div class="cap-bar">${seg}<button class="btn primary" type="submit">Ask</button></div></form>
+        ${A ? results : `<div class="ask-egs">${["What did I decide this week?", "What's still open?", "Anything about the house?", "Kids' info"].map(s => `<button type="button" class="btn small" data-ask-eg="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
+        ${status ? `<p class="brain-status">${esc(status)}</p>` : ""}
+      </section>
+      <section class="sheet" style="margin-bottom:16px"><h2>Themes <small>${area ? (area === "work" ? "Work" : "Life") : "Work + Life"} · grouped automatically</small></h2>${themeHtml}${emerging ? `<div class="eyebrow" style="margin-top:14px">Projects and people</div>${emerging}` : ""}</section>
+      <section class="sheet" style="margin-bottom:16px"><h2>Takeaways &amp; decisions <small>latest first</small></h2>
+        ${tk.length ? `<ul class="rows">${tk.slice(0, 12).map(t => `<li><span class="pill ${t.k === "Decision" ? "today" : ""}">${t.k}</span><div class="row-main">${esc(t.x)}</div><button class="btn small" data-read="${esc(t.c.id)}">${esc(fmtShort(t.c.date))}</button></li>`).join("")}</ul>` : `<p class="empty">${supaUser ? "Decisions and takeaways pulled from your notes appear here." : "Sign in to have decisions and takeaways pulled out automatically."}</p>`}
+      </section>
+      <section class="sheet"><h2>Everything <small>${all.length}</small></h2>
+        ${all.length ? `<ul class="nlist">${all.slice(0, lim).map(c => noteCard(c)).join("")}</ul>${all.length > lim ? `<button class="btn small" data-browse-more style="margin-top:8px">Show ${Math.min(30, all.length - lim)} more</button>` : ""}` : '<p class="empty">Nothing yet.</p>'}
+      </section>`;
+  }
+  function viewNews() {
+    const head = `<div class="view-head"><div><div class="eyebrow">News</div><h1>Morning brief</h1><p class="tagline-sm">The day's news, boiled down.</p></div></div>`;
+    if (!supaUser) return head + `<section class="sheet"><p class="empty" style="padding:0">${isFramed() ? "The morning brief appears on the web version of Daybook." : 'The morning brief arrives in your account each morning. <a href="#account">Sign in</a> to see it.'}</p></section>`;
+    if (!news || !news.items.length) return head + '<section class="sheet"><p class="empty" style="padding:0">No brief yet today. It arrives each morning at about 6:45.</p></section>';
+    return head + newsPanel(true) + '<p class="muted" style="font-size:.85rem">Tap “Save” on a story to keep it in your notes.</p>';
+  }
+  function viewMore() {
+    const today = todayStr();
+    const openTasks = S.tasks.filter(t => !t.done).length, fu = S.log.filter(e => e.kind === "todo" && !e.done).length;
+    const items = [
+      ["today", "Today", "Due tasks, habits, schedule and reminders"],
+      ["tasks", "Tasks", `${openTasks} open${fu ? ` · ${fu} to-do${fu === 1 ? "" : "s"} from notes` : ""}`],
+      ["log", "Daily log", "Day, month, topics and people"],
+      ["calendar", "Calendar", "This week and events"],
+      ["routines", "Routines & habits", "Things you do every so often"],
+      ["notes", "Notes & goals", "Longer notes and goals"],
+      ["account", "Account & sync", supaUser ? `Signed in as ${supaUser.email || ""}` : isFramed() ? "Synced with your Claude account" : "Sign in to sync your devices"],
+    ];
+    return `<div class="view-head"><div><div class="eyebrow">${esc(fmtLong(parse(today)))}</div><h1>More</h1><p class="tagline-sm">To-dos, plans and settings, out of the way until you need them.</p></div></div>
+      <section class="sheet"><ul class="rows">${items.map(([v, t, s]) => `<li><a href="#${v}" class="more-link"><span class="row-main"><span class="row-title" style="font-weight:700;display:block">${t}</span><span class="muted" style="font-size:.85rem">${esc(s)}</span></span><span aria-hidden="true">→</span></a></li>`).join("")}</ul></section>`;
+  }
+
+  // ----- capture / brain / news events -----
+  app.addEventListener("submit", async ev => {
+    const f = ev.target;
+    if (f.dataset.form === "capture") {
+      ev.preventDefault();
+      const btn = f.querySelector('button[type="submit"]'); if (!btn || btn.disabled) return;
+      btn.disabled = true; btn.textContent = "Saving…";
+      const t = document.getElementById("cap-text");
+      const ok = await captureSave({ text: t ? t.value : capDraft, date: capState.date || todayStr(), area: capState.area || null, images: capState.imgs,
+        before: () => { setDraft(""); capState.imgs.forEach(i => URL.revokeObjectURL(i.url)); capState.imgs = []; capState.date = null; } });
+      if (!ok) { btn.disabled = false; btn.textContent = "Save"; return; }
+      document.getElementById("cap-text")?.focus();
+    } else if (f.dataset.form === "ask") { ev.preventDefault(); document.activeElement?.blur?.(); runAsk(f.elements.q.value, ui.brainArea || ""); }
+  });
+  app.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.capArea !== undefined) { capState.area = b.dataset.capArea; b.parentElement.querySelectorAll("[data-cap-area]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+    else if (b.dataset.capUnimg) { const im = capState.imgs.splice(+b.dataset.capUnimg, 1)[0]; if (im) URL.revokeObjectURL(im.url); render(); }
+    else if (b.dataset.read) openReader(b.dataset.read);
+    else if (b.dataset.brainArea !== undefined) { ui.brainArea = b.dataset.brainArea; ui.browseLimit = 20; if (ui.ask && !ui.ask.ids) runAsk(ui.ask.q, ui.brainArea); else render(); }
+    else if (b.dataset.askEg) { const q = document.getElementById("ask-q"); if (q) q.value = b.dataset.askEg; runAsk(b.dataset.askEg, ui.brainArea || ""); }
+    else if (b.hasAttribute("data-ask-clear")) { ui.ask = null; render(); }
+    else if (b.dataset.theme) {
+      const i = b.dataset.theme.indexOf("|"), ar = b.dataset.theme.slice(0, i), name = b.dataset.theme.slice(i + 1);
+      const t = brain.themes.find(x => x.area === ar && x.name === name);
+      if (t) { ui.ask = { q: name, ids: t.entry_ids || [], title: "Theme: " + name, area: "" }; render(); setTimeout(() => document.querySelector(".ask-results")?.scrollIntoView({ block: "start", behavior: "smooth" }), 30); }
+    }
+    else if (b.hasAttribute("data-browse-more")) { ui.browseLimit = (ui.browseLimit || 20) + 30; render(); }
+    else if (b.dataset.newsSave) { const x = news && news.items[+b.dataset.newsSave]; if (x) captureSave({ text: `${x.headline}${x.summary ? ". " + x.summary : ""}${x.source ? " (" + x.source + ")" : ""}${x.url ? "\n" + x.url : ""}`, source: "news" }); }
+  });
+  app.addEventListener("input", ev => { if (ev.target.id === "cap-text") { setDraft(ev.target.value); autosize(ev.target); } });
+  app.addEventListener("change", ev => { const el = ev.target; if (el.id === "cap-file") { addCapFiles(el.files); el.value = ""; } else if (el.id === "cap-date") capState.date = el.value || null; });
+  app.addEventListener("paste", ev => {
+    if (ev.target.id !== "cap-text") return;
+    const files = [...((ev.clipboardData && ev.clipboardData.files) || [])];
+    if (files.some(f => /^image\//.test(f.type))) { if (!ev.clipboardData.getData("text")) ev.preventDefault(); addCapFiles(files); }
+  });
+  app.addEventListener("dragover", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (d) { ev.preventDefault(); d.classList.add("over"); } });
+  app.addEventListener("dragleave", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (d) d.classList.remove("over"); });
+  app.addEventListener("drop", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (!d) return; ev.preventDefault(); d.classList.remove("over"); addCapFiles(ev.dataTransfer.files); });
+  app.addEventListener("keydown", ev => { if (ev.target.id === "cap-text" && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ev.target.form.requestSubmit(); } });
 
 
   // ---------- quick add: jot a note, task, spend or reminder from anywhere ----------
@@ -2564,8 +3074,8 @@ html, body { overflow-x: clip; }
     const potCats = Object.keys(S.budgets).filter(c => S.budgets[c] > 0);
     const catOpts = [...potCats, ...CATS.filter(c => !potCats.includes(c) && c !== "Transfers" && c !== "Income")].map(c => `<option>${esc(c)}</option>`).join("");
     const forms = {
-      note: `<div class="la-text"><input type="text" id="q-text" name="text" placeholder="What happened? @ for people, # for topics" aria-label="Note" autocomplete="off" required>${micBtn("q-text")}</div>
-        <div class="fld-row">${areaSel}</div>`,
+      note: `<div class="cap-box"><textarea id="q-text" name="text" rows="4" placeholder="Dump it here. No need to file anything." aria-label="Note" required></textarea>${micBtn("q-text")}</div>
+        <input type="hidden" name="qarea" value=""><div class="seg" role="group" aria-label="Work or life">${[["", "Auto"], ["work", "Work"], ["life", "Life"]].map(([k, l]) => `<button type="button" data-q-area="${k}" aria-pressed="${k === ""}">${l}</button>`).join("")}</div>`,
       task: `<label class="fld"><span>Task</span><input type="text" id="q-text" name="text" placeholder="What needs doing?" autocomplete="off" required></label>
         <div class="fld-row"><label class="fld"><span>Due (optional)</span><input type="date" id="q-date" name="date"></label></div>`,
       spend: `<div class="fld-row"><label class="fld"><span>Amount</span><input type="text" inputmode="decimal" id="q-amount" name="amount" placeholder="e.g. 42.50" required class="q-big"></label>
@@ -2581,7 +3091,7 @@ html, body { overflow-x: clip; }
         <div class="seg" role="group" aria-label="What to add">${[["note", "Note"], ["task", "Task"], ["spend", "Spend"], ["reminder", "Reminder"]].map(([k, l]) => `<button type="button" data-q-mode="${k}" aria-pressed="${quickMode === k}">${l}</button>`).join("")}</div>
         <form class="quick-form" data-q-form="${quickMode}" novalidate>${forms[quickMode]}<button class="btn primary q-save" type="submit">Save</button></form>
       </div>`;
-    setTimeout(() => quickEl.querySelector("input")?.focus(), 30);
+    setTimeout(() => quickEl.querySelector("textarea, input")?.focus(), 30);
   }
   function openQuick(mode) { if (mode) quickMode = mode; renderQuick(); quickEl.hidden = false; document.body.classList.add("quick-open"); }
   function closeQuick() { quickEl.hidden = true; document.body.classList.remove("quick-open"); }
@@ -2589,7 +3099,8 @@ html, body { overflow-x: clip; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !quickEl.hidden) closeQuick(); });
   quickEl.addEventListener("click", e => {
     if (e.target.closest("[data-q-close]")) { closeQuick(); return; }
-    const m = e.target.closest("[data-q-mode]"); if (m) { quickMode = m.dataset.qMode; renderQuick(); }
+    const m = e.target.closest("[data-q-mode]"); if (m) { quickMode = m.dataset.qMode; renderQuick(); return; }
+    const qa = e.target.closest("[data-q-area]"); if (qa) { const fm = qa.closest("form"); fm.elements.qarea.value = qa.dataset.qArea; fm.querySelectorAll("[data-q-area]").forEach(x => x.setAttribute("aria-pressed", String(x === qa))); }
   });
   quickEl.addEventListener("submit", e => {
     e.preventDefault();
@@ -2597,9 +3108,7 @@ html, body { overflow-x: clip; }
     if (f.elements.area) S.settings.quickArea = v("area");
     if (mode === "note") {
       if (!v("text")) return toast("Type a note first");
-      const qTopic = topicsFromText(v("text"), v("area") || "life");
-      S.log.push({ id: uid(), date: today, area: v("area") || "life", time: nowTime(), text: v("text"), kind: "note", done: false, ...(qTopic ? { topic: qTopic } : {}), ...(v("time") ? { remindAt: today + "T" + v("time") } : {}) });
-      closeQuick(); commit(v("time") ? `Noted, with a reminder at ${v("time")}` : "Noted in today's log");
+      captureSave({ text: f.elements.text.value, area: v("qarea") || null, before: closeQuick });
     } else if (mode === "task") {
       if (!v("text")) return toast("Type the task first");
       S.tasks.push({ id: uid(), title: v("text"), due: v("date"), priority: "med", done: false });
@@ -2960,7 +3469,7 @@ html, body { overflow-x: clip; }
       else if (kind === "topic-del") { const id = b.dataset.id; S.topics = S.topics.filter(t => t.id !== id); S.log.forEach(e => { if (e.topic === id) delete e.topic; }); ui.topicEdit = null; commit("Topic deleted. Its notes are still in your log"); }
       else if (kind === "signout") {
         try { await supa.auth.signOut(); } catch (err) {}
-        if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; if (stopNews) stopNews(); stopNews = null; cloud = null; supaUser = null; lastSynced = {};
+        if (stopSync) stopSync(); stopSync = null; if (stopInbox) stopInbox(); stopInbox = null; if (stopNews) stopNews(); stopNews = null; if (stopBrain) stopBrain(); stopBrain = null; cloud = null; supaUser = null; lastSynced = {};
         try { localStorage.removeItem(KEY); } catch (err) {}
         hadCache = false; S = normalize({}); auth.msg = "Signed out. This device's copy was removed."; auth.err = false; setSync("local"); render();
       }
