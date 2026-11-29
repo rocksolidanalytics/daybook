@@ -748,6 +748,8 @@ html, body { overflow-x: clip; }
 .wk-day .eyebrow { margin-bottom: 2px; }
 .wk-pre { white-space: pre-wrap; font: inherit; font-size: .88rem; background: var(--bg); border-radius: 10px; padding: 12px; margin: 8px 0 0; }
 /* ---------- money oversight ---------- */
+.tm-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.tm-grid .mday { min-height: 78px; }
 .ck-lines { margin: 14px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .fx-bar { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--field); }
 .fx-bar span { display: block; height: 100%; }
@@ -2686,11 +2688,81 @@ html, body { overflow-x: clip; }
         first: first.date, last: last.date, ago, active, count: list.length, fixed: isFixed(cat) && cat !== "Subscriptions",
         next: active ? ymd(addDays(parse(last.date), Math.round(STEP[cadence]))) : null,
         rise: list.length >= 3 && change > Math.max(1, base * 0.03) ? { from: base, at: first.date, pct: Math.round(change / base * 100) } : null,
-        isNew: daysBetween(first.date, today) <= 100,
+        isNew: daysBetween(first.date, today) <= 100, dom: median(list.slice(-6).map(t => parse(t.date).getDate())),
         inPlan: S.bills.some(b => merchantKey(b.name).length >= 3 && (k.startsWith(merchantKey(b.name)) || merchantKey(b.name).startsWith(k))),
       });
     });
     return out.sort((a, b) => (b.active - a.active) || b.annual - a.annual);
+  }
+  // ----- a typical month: when the regular money comes in and goes out -----
+  function recurringIncome() {
+    const today = todayStr(), since = ymd(addDays(parse(today), -400)), g = {};
+    S.transactions.forEach(t => { if (t.amount <= 0 || t.date < since || !counted(t)) return; const k = merchantKey(t.desc); if (k.length >= 3) (g[k] ||= []).push(t); });
+    const out = [];
+    Object.entries(g).forEach(([k, list]) => {
+      list.sort((a, b) => a.date.localeCompare(b.date));
+      const months = new Set(list.map(t => t.date.slice(0, 7))).size;
+      if (months < 3 || list.length / months > 1.6) return;
+      const gaps = []; for (let i = 1; i < list.length; i++) gaps.push(daysBetween(list[i - 1].date, list[i].date));
+      const md = median(gaps); if (md < 25 || md > 35) return;
+      const last = list[list.length - 1]; if (daysBetween(last.date, today) > 45) return;
+      const amts = list.slice(-6).map(t => t.amount);
+      out.push({ key: k, name: cleanName(last.desc), amount: median(amts), dom: median(list.slice(-6).map(t => parse(t.date).getDate())) });
+    });
+    return out.sort((a, b) => b.amount - a.amount);
+  }
+  function typicalMonth() {
+    const rec = recurringList().filter(r => r.active), inc = recurringIncome();
+    const cur = todayStr().slice(0, 7), A = avgOf(moneyAgg(), [1, 2, 3].map(i => shiftMonth(cur, -i)));
+    const P = Number(S.plan.payday) || (inc[0] ? inc[0].dom : 1);
+    const slots = []; for (let i = 0; i < 31; i++) slots.push(((P - 1 + i) % 31) + 1);
+    const ev = {}; const add = (dom, item) => { const d = Math.min(31, Math.max(1, Math.round(dom))); (ev[d] ||= []).push(item); };
+    inc.forEach(x => add(x.dom, { name: x.name, amount: x.amount }));
+    const yearly = [];
+    rec.forEach(r => {
+      if (r.cadence === "monthly") add(r.dom, { name: r.name, amount: -r.latest, cat: r.cat });
+      else if (r.cadence === "weekly" || r.cadence === "fortnightly") { const step = r.cadence === "weekly" ? 7 : 14; for (let i = 2; i < 31; i += step) add(slots[i], { name: r.name, amount: -r.latest, cat: r.cat }); }
+      else yearly.push(r);
+    });
+    S.bills.forEach(b => {
+      if (b.freq !== "monthly" || !b.day) return;
+      const k = merchantKey(b.name); if (rec.some(r => k.length >= 3 && (r.key.startsWith(k) || k.startsWith(r.key))) || inc.some(x => k.length >= 3 && (x.key.startsWith(k) || k.startsWith(x.key)))) return;
+      add(b.day, { name: b.name, amount: (b.kind === "income" ? 1 : -1) * Number(b.amount || 0), cat: b.cat, plan: true });
+    });
+    const recInc = inc.reduce((a, x) => a + x.amount, 0), recOutMonthly = rec.filter(r => ["monthly", "weekly", "fortnightly"].includes(r.cadence)).reduce((a, r) => a + r.monthly, 0);
+    const flexRec = rec.filter(r => !isFixed(r.cat)).reduce((a, r) => a + r.monthly, 0);
+    const flexDaily = Math.max(0, A.out - A.fixed - flexRec) / 30.4, otherInDaily = Math.max(0, A.inc - recInc) / 30.4;
+    let bal = 0, low = { v: Infinity, i: 0 };
+    const days = slots.map((d, i) => { const items = ev[d] || []; const net = items.reduce((a, x) => a + x.amount, 0); bal += net - flexDaily + otherInDaily; if (i > 0 && bal < low.v) low = { v: bal, i }; return { d, i, items, net, bal }; });
+    return { P, days, low, flexDaily, otherInDaily, recInc, recOutMonthly, yearly, avgIn: A.inc, end: bal };
+  }
+  function typicalMonthSection() {
+    const T = typicalMonth(); if (!T.days.some(x => x.items.length)) return "";
+    const W = 360, H = 180, padL = 6, padR = 6, padT = 18, padB = 24;
+    const vals = T.days.map(x => x.bal), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals) || 1;
+    const X = i => padL + i * (W - padL - padR) / 30, Y = v => padT + (hi - v) / (hi - lo || 1) * (H - padT - padB);
+    let path = `M${X(0)} ${Y(0)}`; T.days.forEach((x, i) => { path += ` L${X(i)} ${Y(x.bal)}`; });
+    const low = T.days[T.low.i];
+    const tip = x => `${ordinal(x.d)}: ${x.items.map(it => `${it.amount > 0 ? "+" : "−"}${money(Math.abs(it.amount), 1)} ${it.name}`).join(", ") || "day-to-day spending only"} · left ${money(x.bal, 1)}`;
+    const ticks = T.days.filter((x, i) => i === 0 || i === 30 || (i % 7 === 0 && i < 27));
+    const svg = `<svg class="tm-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Money left through a typical month, starting on payday the ${ordinal(T.P)}. Lowest point about ${esc(money(T.low.v, 1))} on the ${ordinal(low.d)}.">
+      <line x1="${padL}" x2="${W - padR}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--line);stroke-width:1.5" stroke-dasharray="4 4"/>
+      <path d="${path}" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round"/>
+      ${T.days.filter(x => x.items.length).map(x => `<circle cx="${X(x.i)}" cy="${Y(x.bal)}" r="4" style="fill:${x.net >= 0 ? "var(--pop-green)" : "var(--ink)"};stroke:var(--sheet);stroke-width:2"/>`).join("")}
+      <circle cx="${X(low.i)}" cy="${Y(low.bal)}" r="5" style="fill:var(--pop-red);stroke:var(--sheet);stroke-width:2"/>
+      <text x="${Math.min(W - 90, Math.max(padL, X(low.i) - 40))}" y="${Math.min(H - padB - 4, Y(low.bal) + 18)}" style="fill:var(--muted);font-size:11px;font-weight:600">Lowest ${esc(money(low.bal, 1))}</text>
+      ${ticks.map(x => `<text x="${X(x.i)}" y="${H - 8}" text-anchor="${x.i === 0 ? "start" : x.i === 30 ? "end" : "middle"}" style="fill:var(--muted);font-size:11px">${ordinal(x.d)}</text>`).join("")}
+      ${T.days.map(x => `<rect x="${X(x.i) - (W - padL - padR) / 60}" y="0" width="${(W - padL - padR) / 30}" height="${H}" style="fill:transparent" data-tip="${esc(tip(x))}"/>`).join("")}
+    </svg>`;
+    const cells = T.days.map(x => `<div class="mday ${x.items.length ? "" : "empty"}"><span class="mday-head"><span class="n">${ordinal(x.d)}</span>${x.i === 0 ? '<span class="eyebrow" style="margin-left:auto">payday</span>' : ""}</span>
+      ${x.items.sort((a, b) => b.amount - a.amount).map(it => `<span class="mline"><i style="background:${it.amount > 0 ? "var(--pop-green)" : "var(--ink)"}"></i>${it.amount > 0 ? "+" : "−"}${esc(money(Math.abs(it.amount), 1))} ${esc(it.name)}</span>`).join("")}</div>`).join("");
+    return `<section class="sheet" style="margin-bottom:16px"><h2>A typical month <small>from payday on the ${ordinal(T.P)}</small></h2>
+      <p style="margin:0 0 10px">Your regular payments laid out on one month, with day-to-day spending of about <b>${esc(money(T.flexDaily * 7, 1))} a week</b> spread across it. The line is what's left from that month's money.</p>
+      ${svg}
+      <p class="pot-say" style="margin:8px 0 12px">Tightest point is around the <b>${ordinal(low.d)}</b>, with about <b>${esc(money(low.bal, 1))}</b> left${low.items.length ? `, just after ${esc(low.items.filter(it => it.amount < 0).map(it => it.name).slice(0, 2).join(" and ") || "that day's payments")}` : ""}. You finish the month with about <b>${esc(money(T.end, 1))}</b>${T.end < 0 ? ", so something else is covering the gap" : ""}.</p>
+      <div class="month-grid tm-grid">${cells}</div>
+      ${T.yearly.length ? `<div class="eyebrow" style="margin:14px 0 4px">Not every month</div><ul class="rows">${T.yearly.map(r => `<li><div class="row-main">${esc(r.name)}<div class="row-meta"><span class="pill">${r.cadence}</span>${r.next ? `<span class="pill">next ~${esc(fmtShort(r.next))}</span>` : ""}</div></div><span class="cat-amt">${esc(money(r.latest, 1))}<small>${esc(money(r.monthly, 1))} a month to set aside</small></span></li>`).join("")}</ul>` : ""}
+      <p class="muted" style="font-size:.8rem;margin:10px 0 0">Built from payments that repeat in your statements, plus monthly bills in your Plan. ${T.otherInDaily > 1 ? `Irregular money in (about ${esc(money(T.otherInDaily * 30.4, 1))} a month) is spread evenly too.` : ""}</p></section>`;
   }
   function viewRecurring(seg) {
     const head = `<div class="view-head"><div><div class="eyebrow">Money · Recurring</div><h1>Bills &amp; subscriptions</h1><p class="tagline-sm">Everything that comes out on repeat.</p></div>${seg}</div>`;
@@ -2715,6 +2787,7 @@ html, body { overflow-x: clip; }
         <div class="kpi"><div class="eyebrow">Subscriptions &amp; other</div><div class="v">${esc(money(sum(subs, "monthly"), 1))}</div><div class="s">a month · ${subs.length} running</div></div>
         <div class="kpi"><div class="eyebrow">All recurring</div><div class="v">${esc(money(sum(live, "annual"), 1))}</div><div class="s">a year</div></div>
       </div></section>
+      ${typicalMonthSection()}
       ${flags.length ? `<section class="sheet" style="margin-bottom:16px"><h2>Worth a look <small>${flags.length}</small></h2><ul class="rows">${flags.join("")}</ul></section>` : ""}
       <section class="sheet" style="margin-bottom:16px"><h2>Commitments <small>${commit_.length}</small></h2>${commit_.length ? `<ul class="rows">${commit_.map(row).join("")}</ul>` : '<p class="empty">None found.</p>'}</section>
       <section class="sheet" style="margin-bottom:16px"><h2>Subscriptions &amp; other regulars <small>${subs.length}</small></h2>${subs.length ? `<ul class="rows">${subs.map(row).join("")}</ul>` : '<p class="empty">None found.</p>'}
