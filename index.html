@@ -735,6 +735,11 @@ html, body { overflow-x: clip; }
   .sync::before { width: 9px; height: 9px; }
 }
 
+/* ---------- money oversight ---------- */
+.ck-lines { margin: 14px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.fx-bar { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--field); }
+.fx-bar span { display: block; height: 100%; }
+
 /* ---------- second brain: capture, ask, themes, reader ---------- */
 .cap-head h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
 .cap-box { position: relative; }
@@ -949,40 +954,74 @@ html, body { overflow-x: clip; }
   }
 
   // ---------- money: categories ----------
-  const CATS = ["Groceries", "Fuel", "Eating out", "Kids", "Childcare", "Shopping", "Transport", "Bills & utilities", "Housing", "Insurance", "Subscriptions", "Health & fitness", "Pets", "Entertainment", "Travel", "Fees", "Cash", "Transfers", "Income", "Other"];
+  const CATS = ["Groceries", "Fuel", "Eating out", "Kids", "Childcare", "Shopping", "Transport", "Bills & utilities", "Housing", "Loans & credit", "Insurance", "Subscriptions", "Health & fitness", "Pets", "Entertainment", "Travel", "Betting", "Fees", "Cash", "People", "Savings", "Transfers", "Income", "Other"];
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const BUILTIN = Object.entries({
     "Groceries": ["tesco", "lidl", "aldi", "dunnes", "supervalu", "centra", "spar", "londis", "mace", "sainsbury", "asda", "m&s", "marks spencer", "fresh", "iceland", "co-op", "waitrose", "morrisons"],
-    "Eating out": ["deliveroo", "just eat", "uber eats", "mcdonalds", "mcdonald's", "starbucks", "costa", "insomnia", "butlers", "cafe", "café", "coffee", "restaurant", "burger", "pizza", "nandos", "subway", "kfc", "supermacs", "pub", "bar", "bistro", "takeaway", "chipotle", "boojum"],
+    "Eating out": ["deliveroo", "just eat", "uber eats", "mcdonalds", "mcdonald's", "starbucks", "costa", "insomnia", "butlers", "cafe", "café", "coffee", "restaurant", "burger", "pizza", "nandos", "subway", "kfc", "supermacs", "pub", "bar", "bistro", "takeaway", "chipotle", "boojum", "compass group", "compasstime", "brewery", "taproom", "bakery", "eatery", "deli", "foodstore"],
     "Fuel": ["circle k", "applegreen", "maxol", "esso", "texaco", "shell", "top oil", "emo oil", "certa", "inver", "go fuel", "petrol", "diesel", "fuel"],
-    "Childcare": ["creche", "crèche", "montessori", "childcare", "childminder", "after school", "afterschool", "naionra"],
+    "Childcare": ["creche", "crèche", "montessori", "childcare", "childminder", "after school", "afterschool", "naionra", "childc"],
     "Kids": ["smyths", "mothercare", "baby", "babies", "kids", "nappies", "pampers", "kiddies", "toy", "toys"],
-    "Transport": ["leap", "irish rail", "dublin bus", "luas", "bus eireann", "uber", "bolt", "freenow", "free now", "parking", "toll", "eflow", "tfl", "trainline", "nct", "motor tax"],
-    "Bills & utilities": ["electric ireland", "bord gais", "bord gáis", "airtricity", "energia", "flogas", "pinergy", "eir", "vodafone", "three", "virgin media", "sky", "uisce", "irish water", "an post", "tv licence", "yuno"],
+    "Transport": ["leap", "irish rail", "dublin bus", "luas", "bus eireann", "uber", "bolt", "freenow", "free now", "parking", "toll", "eflow", "tfl", "trainline", "nct", "ncts", "motor tax", "tyre", "tyres", "car wash", "halfords"],
+    "Bills & utilities": ["electric ireland", "bord gais", "bord gáis", "airtricity", "energia", "flogas", "pinergy", "eir", "vodafone", "three", "virgin media", "sky", "uisce", "irish water", "an post", "tv licence", "yuno", "skysubscribe", "payzone", "prepay power"],
     "Housing": ["rent", "mortgage", "landlord", "property management", "management fee"],
-    "Subscriptions": ["netflix", "spotify", "disney", "apple.com", "icloud", "prime video", "amazon prime", "youtube", "google storage", "patreon", "openai", "chatgpt", "adobe", "audible", "now tv", "microsoft"],
-    "Shopping": ["amazon", "penneys", "primark", "zara", "h&m", "ikea", "argos", "harvey norman", "currys", "ebay", "asos", "tk maxx", "brown thomas", "arnotts", "woodies", "etsy", "shein", "dealz", "home store"],
-    "Health & fitness": ["pharmacy", "chemist", "boots", "lloyds", "gym", "flyefit", "ben dunne", "doctor", "medical", "dental", "dentist", "physio", "vhi", "laya", "irish life health", "hospital", "unit fitness"],
-    "Insurance": ["insurance", "zurich", "allianz", "aviva", "fbd", "axa", "irish life", "close brothers", "close bros", "liberty", "chill"],
-    "Pets": ["vet", "vets", "maxi zoo", "petstop", "pet stop", "petmania", "zooplus", "groomer"],
-    "Fees": ["fee", "fees", "charge", "charges", "interest", "stamp duty"],
+    "Subscriptions": ["netflix", "spotify", "disney", "apple.com", "icloud", "prime video", "amazon prime", "youtube", "google storage", "patreon", "openai", "chatgpt", "adobe", "audible", "now tv", "microsoft", "google one", "paypal *patr", "paypal *goog", "google"],
+    "Shopping": ["amazon", "penneys", "primark", "zara", "h&m", "ikea", "argos", "harvey norman", "currys", "ebay", "asos", "tk maxx", "brown thomas", "arnotts", "woodies", "etsy", "shein", "dealz", "home store", "vinted", "lego", "totaldiy", "woodie's", "harvey norma"],
+    "Health & fitness": ["pharmacy", "chemist", "boots", "lloyds", "gym", "flyefit", "ben dunne", "doctor", "medical", "dental", "dentist", "physio", "vhi", "laya", "irish life health", "hospital", "unit fitness", "fitne", "opticians", "vision express", "specsavers", "barber", "barbers", "fresha"],
+    "Insurance": ["insurance", "zurich", "allianz", "aviva", "fbd", "axa", "irish life", "close brothers", "close bros", "closebrotherspremium", "closebrotherspremiumd", "liberty", "chill"],
+    "Pets": ["vet", "vets", "maxi zoo", "petstop", "pet stop", "petmania", "zooplus", "groomer", "pet bliss", "petbliss"],
+    "Fees": ["fee", "fees", "charge", "charges", "interest", "stamp duty", "revpoints"],
     "Entertainment": ["cinema", "odeon", "imc", "omniplex", "ticketmaster", "eventbrite", "steam", "playstation", "xbox", "nintendo", "bowling"],
     "Travel": ["ryanair", "aer lingus", "easyjet", "booking.com", "airbnb", "hotel", "hostel", "expedia", "dublin airport"],
     "Cash": ["atm", "cash withdrawal", "cashback"],
     "Transfers": ["transfer", "to savings", "from savings", "top-up", "top up by", "revolut"],
   }).map(([cat, words]) => [cat, new RegExp("(^|[^a-z0-9])(" + words.map(escRe).join("|") + ")($|[^a-z0-9])", "i")]);
+  // checked before the rest so a loan or a bet is never filed as "Fees" or "Shopping"
+  BUILTIN.unshift(
+    ["Loans & credit", new RegExp("(^|[^a-z0-9])(credit union|instalment repayment|loan repayment|loan|klarna|humm|flexifi)($|[^a-z0-9])", "i")],
+    ["Betting", new RegExp("(^|[^a-z0-9])(bet365|paddy power|paddypower|betfair|boylesports|boyle sports|ladbrokes|william hill|skybet|bet victor|betvictor)($|[^a-z0-9])", "i")],
+  );
+  const SAVINGS_RE = /(spare change|savings vault|\bvault\b|to savings|from savings|to eur .*funds|from eur .*funds|\bpocket\b|savings account)/i;
+  const OWN_MOVE_RE = /(top-?up|open banking|revolut\*\*|vpp revo|exchanged to|^revolut$)/i;
+  const PEOPLE_RE = /^(?:transfer|payment) (?:to|from) |^(?:ict|ct|so|sepa) [a-z]/i;
+  const TRF_HINT = /\b(ict|ct|so|sepa|transfer|top-?up|revolut|revo|open banking|instant|payment (?:to|from)|to [a-z]+ [a-z]+|from [a-z]+ [a-z]+)\b/i;
+  // Money moving between your own accounts shows up twice (out of one, into the other). Pair them up so it isn't counted as spending or income.
+  function pairTransfers() {
+    const pool = {};
+    S.transactions.forEach(t => { if (t.amount > 0 && !t.manual) (pool[Math.round(t.amount * 100)] ||= []).push(t); });
+    const used = new Set(); let n = 0;
+    S.transactions.forEach(t => {
+      if (t.amount >= 0 || t.manual || t.category === "Savings") return;
+      const list = pool[Math.round(-t.amount * 100)]; if (!list) return;
+      const u = list.find(x => !used.has(x.id) && (x.account || "") !== (t.account || "") && Math.abs(parse(t.date) - parse(x.date)) <= 3.1 * 864e5 && (TRF_HINT.test(t.desc) || TRF_HINT.test(x.desc)));
+      if (!u) return;
+      used.add(u.id); t.category = "Transfers"; u.category = "Transfers"; n++;
+    });
+    return n;
+  }
   const normDesc = s => String(s).toLowerCase().replace(/\b(vdp|vdc|vda|pos|d\/d|dd|so|card|contactless|pymt|payment)\b-?/g, " ").replace(/[0-9]+/g, " ").replace(/[^a-z&' ]+/g, " ").replace(/\s+/g, " ").trim();
   const merchantKey = s => normDesc(s).split(" ").filter(w => w.length > 1).slice(0, 2).join(" ");
   function categorize(desc, amount) {
     const n = normDesc(desc);
     for (const r of (S ? S.rules : [])) if (r.match && n.includes(r.match)) return r.category;
-    const low = String(desc).toLowerCase();
-    if (BUILTIN.find(([c]) => c === "Transfers")[1].test(low)) return "Transfers";
+    const low = String(desc).toLowerCase().trim();
+    if (/revpoints/.test(low)) return "Fees";
+    if (SAVINGS_RE.test(low)) return "Savings";
+    if (OWN_MOVE_RE.test(low)) return "Transfers";
     if (amount > 0) return "Income";
+    if (PEOPLE_RE.test(low)) return "People";
+    if (BUILTIN.find(([c]) => c === "Transfers")[1].test(low)) return "Transfers";
     for (const [cat, re] of BUILTIN) if (re.test(low)) return cat;
     return "Other";
   }
-  function recategorizeAll() { S.transactions.forEach(t => { if (!t.manual) t.category = categorize(t.desc, t.amount); }); }
+  function recategorizeAll() { S.transactions.forEach(t => { if (!t.manual) t.category = categorize(t.desc, t.amount); }); pairTransfers(); }
+  // one-off tidy-up of imported statements: your own big direct debits, then re-file everything not set by hand
+  function migrateMoney() {
+    if (S.settings.catsV3 || !S.transactions.length) return false;
+    const seed = [["hogan direct", "Housing"], ["little harvard", "Childcare"], ["newtown tyre", "Transport"]];
+    seed.forEach(([m, c]) => { if (!S.rules.some(r => r.match === m) && S.transactions.some(t => normDesc(t.desc).includes(m))) S.rules.push({ match: m, category: c }); });
+    recategorizeAll(); S.settings.catsV3 = true; return true;
+  }
 
   // ---------- money: statement parsing ----------
   function parseCSV(text) {
@@ -1122,6 +1161,7 @@ html, body { overflow-x: clip; }
     try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch (e) { storageOk = false; }
   }
   function save() { saveLocal(); if (cloud) scheduleFlush(); if (supaUser) scheduleIndex(); }
+  if (migrateMoney()) saveLocal();
 
   // ---------- cloud sync (Claude artifact storage, private per person) ----------
   // State is split into documents so none gets near the 256 KB limit:
@@ -1201,7 +1241,7 @@ html, body { overflow-x: clip; }
     if (flushTimer || flushing) return; // our own newer changes are about to be written
     if (canon(shard(remote)) === canon(shard(S))) return;
     if (typing()) { remoteWaiting = remote; return; } // don't yank text out from under the cursor
-    S = remote; ui.pending = null; saveLocal(); render();
+    S = remote; ui.pending = null; if (migrateMoney()) save(); else saveLocal(); render();
   }
   // ----- Supabase (used when Daybook runs as its own web page, e.g. GitHub Pages) -----
   const SUPA_URL = "https://dauopmlcqgjtlwlxohra.supabase.co";
@@ -1406,7 +1446,7 @@ html, body { overflow-x: clip; }
           const merged = mergeStates(remote, stripExamples(S));
           S = merged; saveLocal(); flush();
           if (canon(shard(merged)) !== canon(shard(remote))) toast("Combined this device's entries with your synced data");
-        } else { S = remote; saveLocal(); }
+        } else { S = remote; if (migrateMoney()) { saveLocal(); flush(); } else saveLocal(); }
         try { localStorage.setItem(mergedKey, "1"); } catch (e) {}
         finishBoot(flushTimer || flushing ? "saving" : "synced");
         return;
@@ -2444,7 +2484,7 @@ html, body { overflow-x: clip; }
   }
   const monthName = (key, long) => { const [y, m] = key.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString(undefined, long ? { month: "long", year: "numeric" } : { month: "short" }); };
   const shiftMonth = (key, n) => { const [y, m] = key.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
-  const counted = t => t.category !== "Transfers";
+  const counted = t => t.category !== "Transfers" && t.category !== "Savings";
   function monthStats(key) {
     const txs = S.transactions.filter(t => t.date.startsWith(key));
     let inc = 0, out = 0; const byCat = {};
@@ -2489,9 +2529,192 @@ html, body { overflow-x: clip; }
     </section>`;
   }
 
+  // ---------- money oversight: check-in, fixed vs flexible, recurring, savings goal ----------
+  const FIXED_CATS = ["Housing", "Childcare", "Loans & credit", "Bills & utilities", "Insurance", "Subscriptions"];
+  const isFixed = c => FIXED_CATS.includes(c);
+  const median = a => { if (!a.length) return 0; const x = [...a].sort((p, q) => p - q); return x[Math.floor(x.length / 2)]; };
+  const pctTxt = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+  function moneyAgg() {
+    const agg = {};
+    S.transactions.forEach(t => {
+      const k = t.date.slice(0, 7), m = (agg[k] ||= { key: k, inc: 0, out: 0, fixed: 0, saved: 0, byCat: {}, txs: [] });
+      m.txs.push(t);
+      if (t.category === "Savings") { m.saved += -t.amount; return; }
+      if (!counted(t)) return;
+      if (t.amount > 0) m.inc += t.amount;
+      else { m.out += -t.amount; m.byCat[t.category] = (m.byCat[t.category] || 0) - t.amount; if (isFixed(t.category)) m.fixed += -t.amount; }
+    });
+    return agg;
+  }
+  const emptyMonth = k => ({ key: k, inc: 0, out: 0, fixed: 0, saved: 0, byCat: {}, txs: [] });
+  function avgOf(agg, keys) {
+    const ms = keys.map(k => agg[k]).filter(m => m && m.txs.length);
+    const n = ms.length || 1, byCat = {};
+    ms.forEach(m => Object.entries(m.byCat).forEach(([c, v]) => { byCat[c] = (byCat[c] || 0) + v / n; }));
+    const sum = f => ms.reduce((a, m) => a + m[f], 0) / n;
+    return { n: ms.length, inc: sum("inc"), out: sum("out"), fixed: sum("fixed"), saved: sum("saved"), byCat };
+  }
+  const cleanName = d => String(d).replace(/^(pos|dd|so|vdp|vdc|vda|tkn|ict|ct)\s+/i, "").replace(/\s+\d{1,2}\/\d{1,2}.*$/, "").replace(/[*#]+/g, " ").replace(/\s+\d[\d\s:./-]*$/, "").replace(/\s+-\s*$/, "").replace(/\s+(dd|so)$/i, "").replace(/\s+/g, " ").trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).slice(0, 40) || d;
+
+  function checkinTakeaways(agg, key) {
+    const m = agg[key] || emptyMonth(key), prevKeys = [1, 2, 3].map(i => shiftMonth(key, -i)), usual = avgOf(agg, prevKeys), out = [];
+    const net = m.inc - m.out;
+    if (m.inc || m.out) out.push(net >= 0 ? `You kept ${money(net, 1)}, ${pctTxt(net, m.inc)} of what came in.` : `You spent ${money(-net, 1)} more than came in.`);
+    let streak = 0; for (let i = 0; i < 24; i++) { const x = agg[shiftMonth(key, -i)]; if (x && x.txs.length && x.out > x.inc) streak++; else break; }
+    if (streak >= 2) out.push(`That's ${streak} months in a row spending more than came in.`);
+    if (usual.n && m.out) { const d = m.out - usual.out; if (Math.abs(d) > Math.max(100, usual.out * 0.08)) out.push(`Spending was ${money(Math.abs(d), 1)} ${d > 0 ? "above" : "below"} your usual ${money(usual.out, 1)}.`); }
+    if (m.inc) out.push(`Fixed costs took ${pctTxt(m.fixed, m.inc)} of what came in (${money(m.fixed, 1)}).`);
+    const movers = Object.keys({ ...m.byCat, ...usual.byCat }).filter(c => !isFixed(c)).map(c => ({ c, now: m.byCat[c] || 0, was: usual.byCat[c] || 0 })).map(x => ({ ...x, d: x.now - x.was })).filter(x => usual.n && Math.abs(x.d) > Math.max(40, x.was * 0.25)).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    movers.slice(0, 2).forEach(x => out.push(`${x.c} ${x.d > 0 ? "up" : "down"} ${money(Math.abs(x.d), 1)} on usual (${money(x.now, 1)} vs ${money(x.was, 1)}).`));
+    const byCatTx = {}; m.txs.forEach(t => { if (t.amount < 0 && counted(t) && !isFixed(t.category)) (byCatTx[t.category] ||= []).push(-t.amount); });
+    const big = m.txs.filter(t => t.amount < 0 && counted(t) && !isFixed(t.category) && -t.amount >= 150 && -t.amount > 3 * median(byCatTx[t.category] || [0])).sort((a, b) => a.amount - b.amount)[0];
+    if (big) out.push(`Biggest one-off: ${money(-big.amount, 1)} at ${cleanName(big.desc)} on ${fmtShort(big.date)}.`);
+    if (m.saved > 0) out.push(`You moved ${money(m.saved, 1)} into savings.`);
+    else if (S.plan.goal) out.push("Nothing went into savings this month.");
+    return { m, usual, movers, lines: out };
+  }
+
+  function goalState(agg) {
+    const g = S.plan.goal; if (!g) return null;
+    const since = g.since || "0000-00-00";
+    const added = S.transactions.filter(t => t.category === "Savings" && t.date >= since).reduce((a, t) => a - t.amount, 0);
+    const saved = (Number(g.start) || 0) + added, target = Number(g.target) || 0;
+    const monthsLeft = g.by ? Math.max(1, Math.round((parse(g.by) - parse(todayStr())) / (30.4 * 864e5))) : null;
+    const cur = todayStr().slice(0, 7), last3 = avgOf(agg, [1, 2, 3].map(i => shiftMonth(cur, -i)));
+    return { g, saved, target, pct: target ? Math.max(0, Math.min(100, saved / target * 100)) : 0, need: monthsLeft ? Math.max(0, (target - saved) / monthsLeft) : null, monthsLeft, pace: last3.saved };
+  }
+  function goalCard(agg) {
+    const cur = todayStr().slice(0, 7), avg3 = avgOf(agg, [1, 2, 3].map(i => shiftMonth(cur, -i)));
+    const suggest = Math.round(avg3.fixed * 3 / 100) * 100;
+    const st = goalState(agg);
+    const form = g => `<form class="routine-form" data-form="goal">
+        <div class="fld-row"><label class="fld"><span>Goal</span><input type="text" id="goal-name" name="name" value="${esc(g ? g.name : "Emergency buffer")}" required></label>
+        <label class="fld"><span>Target</span><input type="text" inputmode="decimal" id="goal-target" name="target" value="${g ? g.target : suggest || ""}" required></label></div>
+        <div class="fld-row"><label class="fld"><span>By (optional)</span><input type="date" id="goal-by" name="by" value="${g && g.by ? g.by : ""}"></label>
+        <label class="fld"><span>Already saved towards it</span><input type="text" inputmode="decimal" id="goal-start" name="start" value="${g ? g.start || "" : ""}" placeholder="e.g. 500"></label></div>
+        <div class="row-actions"><button class="btn primary" type="submit">${g ? "Save goal" : "Set goal"}</button>${g ? '<button class="btn small" type="button" data-goal-edit>Cancel</button>' : ""}</div></form>`;
+    if (!st) return `<section class="sheet" style="margin-bottom:16px"><h2>Savings goal &amp; buffer</h2>
+      <p style="margin:0 0 6px">You don't have a savings goal yet.${suggest ? ` A common rule of thumb is to keep about three months of fixed costs put by. For you that's roughly <b>${esc(money(suggest, 1))}</b>.` : ""}</p>
+      <p class="muted" style="margin:0 0 10px;font-size:.85rem">Money you move to a Revolut vault or savings pocket counts towards it automatically.</p>${form(null)}</section>`;
+    const { g, saved, target, pct, need, pace } = st;
+    return `<section class="sheet" style="margin-bottom:16px"><h2>${esc(g.name)} <small>${g.by ? `by ${esc(parse(g.by).toLocaleDateString(undefined, { month: "short", year: "numeric" }))}` : "savings goal"}</small></h2>
+      <div class="pot-top"><span class="wk-num">${esc(money(saved, 1))}</span><span class="muted">of ${esc(money(target, 1))} · ${Math.round(pct)}%</span></div>
+      <div class="pot-track"><div class="pot-fill" style="width:${pct.toFixed(1)}%"></div></div>
+      <p class="pot-say" style="margin:6px 0 0">${saved >= target ? "<b>Goal reached.</b> Nice work." : need != null ? `To get there by the date you need about <b>${esc(money(need, 1))}</b> a month. ` : ""}${saved < target ? `Over the last three months you put away <b>${esc(money(pace, 1))}</b> a month.` : ""}</p>
+      <form class="remind-edit" data-form="goal-add" style="margin-top:10px"><input type="text" inputmode="decimal" id="goal-add" name="amount" placeholder="Amount" aria-label="Amount saved" style="width:110px"><button class="btn small" type="submit">Add money I've saved</button><button class="btn small" type="button" data-goal-edit>${ui.goalEdit ? "Close" : "Edit goal"}</button><button class="btn small danger" type="button" data-goal-remove>Remove</button></form>
+      ${ui.goalEdit ? `<div style="margin-top:10px">${form(g)}</div>` : ""}</section>`;
+  }
+
+  function viewMoneyOverview(seg) {
+    const agg = moneyAgg(), cur = todayStr().slice(0, 7);
+    const ck = ui.ckMonth || (agg[shiftMonth(cur, -1)] ? shiftMonth(cur, -1) : cur);
+    const head = `<div class="view-head"><div><div class="eyebrow">Money · Overview</div><h1>How you're doing</h1><p class="tagline-sm">The big picture, in plain numbers.</p></div>${seg}</div>`;
+    if (!S.transactions.length) return head + `<section class="sheet stack">${dropZone(true)}</section>`;
+    ui.ckShown = ck;
+    const T = checkinTakeaways(agg, ck), m = T.m;
+    const last3 = [1, 2, 3].map(i => shiftMonth(cur, -i)), A = avgOf(agg, last3), flex = A.out - A.fixed, left = A.inc - A.out;
+    const total = Math.max(A.inc, A.out) || 1;
+    const fixedCats = Object.entries(A.byCat).filter(([c]) => isFixed(c)).sort((a, b) => b[1] - a[1]);
+    const flexCats = Object.entries(A.byCat).filter(([c]) => !isFixed(c)).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const catRows = list => list.length ? `<ul class="rows">${list.map(([c, v]) => `<li><div class="row-main">${esc(c)}</div><span class="cat-amt">${esc(money(v, 1))}<small>${pctTxt(v, A.inc)} of income</small></span></li>`).join("")}</ul>` : '<p class="empty">Nothing here.</p>';
+    const otherShare = (A.byCat.Other || 0) / (A.out || 1);
+    return head + goalCard(agg) + `
+      <section class="sheet" style="margin-bottom:16px">
+        <h2>Monthly check-in <span style="display:flex;gap:6px"><button class="btn small" data-ck="-1" aria-label="Previous month">←</button><button class="btn small" data-ck="1" aria-label="Next month" ${ck >= cur ? "disabled" : ""}>→</button></span></h2>
+        <div class="eyebrow" style="margin:-4px 0 10px">${esc(monthName(ck, true))}${ck === cur ? " · so far" : ""}</div>
+        <div class="kpis">
+          <div class="kpi"><div class="eyebrow">Came in</div><div class="v">${esc(money(m.inc, 1))}</div></div>
+          <div class="kpi"><div class="eyebrow">Went out</div><div class="v">${esc(money(m.out, 1))}</div>${T.usual.n ? `<div class="s">usual ${esc(money(T.usual.out, 1))}</div>` : ""}</div>
+          <div class="kpi"><div class="eyebrow">Left over</div><div class="v ${m.inc - m.out >= 0 ? "pos" : "neg"}">${m.inc - m.out < 0 ? "−" : ""}${esc(money(Math.abs(m.inc - m.out), 1))}</div></div>
+          <div class="kpi"><div class="eyebrow">Saved</div><div class="v">${esc(money(m.saved, 1))}</div></div>
+        </div>
+        ${T.lines.length ? `<ul class="ck-lines">${T.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : '<p class="empty">No transactions this month.</p>'}
+        ${T.movers.length ? `<div class="eyebrow" style="margin:14px 0 4px">Compared with your usual</div><ul class="rows">${T.movers.slice(0, 6).map(x => `<li><div class="row-main">${esc(x.c)}</div><span class="pill ${x.d > 0 ? "high" : ""}" style="${x.d < 0 ? "border-color:var(--good);color:var(--good)" : ""}">${x.d > 0 ? "+" : "−"}${esc(money(Math.abs(x.d), 1))}</span><span class="cat-amt">${esc(money(x.now, 1))}<small>usual ${esc(money(x.was, 1))}</small></span></li>`).join("")}</ul>` : ""}
+      </section>
+      <section class="sheet" style="margin-bottom:16px">
+        <h2>Fixed vs flexible <small>average of the last ${A.n || 3} months</small></h2>
+        <div class="fx-bar" role="img" aria-label="Fixed ${esc(money(A.fixed, 1))}, flexible ${esc(money(flex, 1))}, ${left >= 0 ? "left over" : "short"} ${esc(money(Math.abs(left), 1))}">
+          <span style="width:${(A.fixed / total * 100).toFixed(1)}%;background:var(--ink)"></span><span style="width:${(flex / total * 100).toFixed(1)}%;background:var(--accent)"></span>${left > 0 ? `<span style="width:${(left / total * 100).toFixed(1)}%;background:var(--pop-green)"></span>` : ""}
+        </div>
+        <div class="routine-legend" style="margin-top:8px"><span><i style="background:var(--ink)"></i>Fixed ${esc(money(A.fixed, 1))}</span><span><i style="background:var(--accent)"></i>Flexible ${esc(money(flex, 1))}</span><span><i style="background:var(--pop-green)"></i>${left >= 0 ? "Left over" : "Short"} ${esc(money(Math.abs(left), 1))}</span></div>
+        <p style="margin:10px 0 0">About <b>${esc(money(A.inc, 1))}</b> comes in a month. Fixed costs take <b>${esc(money(A.fixed, 1))}</b> (${pctTxt(A.fixed, A.inc)}), which leaves <b>${esc(money(A.inc - A.fixed, 1))}</b> for everything you control, and you've been using <b>${esc(money(flex, 1))}</b> of it.</p>
+        <div class="grid grid-2" style="margin-top:12px">
+          <div><div class="eyebrow" style="margin-bottom:4px">Fixed: commitments</div>${catRows(fixedCats)}</div>
+          <div><div class="eyebrow" style="margin-bottom:4px">Flexible: what you control</div>${catRows(flexCats)}</div>
+        </div>
+        ${otherShare > 0.1 ? `<p class="brain-status">${pctTxt(A.byCat.Other || 0, A.out)} of spending is still “Other”. Fix a few on the Spending tab and similar ones follow.</p>` : ""}
+      </section>
+      <p class="muted" style="font-size:.8rem">Transfers between your own accounts and money moved to savings aren't counted as spending or income.</p>`;
+  }
+
+  function recurringList() {
+    const today = todayStr(), since = ymd(addDays(parse(today), -400)), g = {};
+    const skip = new Set(["Transfers", "Savings", "People", "Groceries", "Fuel", "Eating out", "Cash", "Income"]);
+    S.transactions.forEach(t => { if (t.amount >= 0 || t.date < since || skip.has(t.category)) return; const k = merchantKey(t.desc); if (k.length >= 3) (g[k] ||= []).push(t); });
+    const STEP = { weekly: 7, fortnightly: 14, monthly: 30.4, quarterly: 91, yearly: 365 }, PER = { weekly: 52, fortnightly: 26, monthly: 12, quarterly: 4, yearly: 1 };
+    const out = [];
+    Object.entries(g).forEach(([k, list]) => {
+      if (list.length < 2 || S.plan.dismissed["rec:" + k]) return;
+      list.sort((a, b) => a.date.localeCompare(b.date));
+      const gaps = []; for (let i = 1; i < list.length; i++) { const d = daysBetween(list[i - 1].date, list[i].date); if (d > 0) gaps.push(d); }
+      const md = median(gaps);
+      const cadence = md >= 25 && md <= 35 ? "monthly" : md >= 6 && md <= 8 ? "weekly" : md >= 12 && md <= 16 ? "fortnightly" : md >= 80 && md <= 100 ? "quarterly" : md >= 340 && md <= 390 ? "yearly" : null;
+      if (!cadence) return;
+      const months = new Set(list.map(t => t.date.slice(0, 7))).size;
+      if ((cadence === "monthly" && months < 3) || (cadence === "weekly" && list.length < 6) || (cadence === "fortnightly" && list.length < 4) || (cadence === "quarterly" && list.length < 3)) return;
+      if (cadence !== "yearly" && list.length / Math.max(1, months) > (cadence === "weekly" ? 6 : cadence === "fortnightly" ? 3 : 1.6)) return;
+      const amts = list.map(t => -t.amount), mean = amts.reduce((a, b) => a + b, 0) / amts.length, cv = Math.sqrt(amts.reduce((a, b) => a + (b - mean) ** 2, 0) / amts.length) / (mean || 1);
+      const last = list[list.length - 1], first = list[0], cat = last.category;
+      if (cv > 0.35 && !isFixed(cat)) return;
+      const latest = -last.amount, base = -first.amount, ago = daysBetween(last.date, today);
+      const active = ago <= STEP[cadence] * 1.6 + 3;
+      const change = latest - base;
+      out.push({
+        key: k, name: cleanName(last.desc), cat, cadence, latest, monthly: latest * PER[cadence] / 12, annual: latest * PER[cadence],
+        first: first.date, last: last.date, ago, active, count: list.length, fixed: isFixed(cat) && cat !== "Subscriptions",
+        next: active ? ymd(addDays(parse(last.date), Math.round(STEP[cadence]))) : null,
+        rise: list.length >= 3 && change > Math.max(1, base * 0.03) ? { from: base, at: first.date, pct: Math.round(change / base * 100) } : null,
+        isNew: daysBetween(first.date, today) <= 100,
+        inPlan: S.bills.some(b => merchantKey(b.name).length >= 3 && (k.startsWith(merchantKey(b.name)) || merchantKey(b.name).startsWith(k))),
+      });
+    });
+    return out.sort((a, b) => (b.active - a.active) || b.annual - a.annual);
+  }
+  function viewRecurring(seg) {
+    const head = `<div class="view-head"><div><div class="eyebrow">Money · Recurring</div><h1>Bills &amp; subscriptions</h1><p class="tagline-sm">Everything that comes out on repeat.</p></div>${seg}</div>`;
+    if (!S.transactions.length) return head + `<section class="sheet stack">${dropZone(true)}</section>`;
+    const all = recurringList(), live = all.filter(r => r.active), stopped = all.filter(r => !r.active);
+    const commit_ = live.filter(r => r.fixed), subs = live.filter(r => !r.fixed);
+    const sum = (l, f) => l.reduce((a, r) => a + r[f], 0);
+    const small = subs.filter(r => r.monthly < 15);
+    const flags = [
+      ...live.filter(r => r.rise).map(r => `<li><span class="pill high">Price up</span><div class="row-main"><b>${esc(r.name)}</b>: ${esc(money(r.rise.from))} → ${esc(money(r.latest))} (+${r.rise.pct}%) since ${esc(parse(r.rise.at).toLocaleDateString(undefined, { month: "short", year: "numeric" }))}. That's ${esc(money((r.latest - r.rise.from) * (r.annual / r.latest), 1))} a year more.</div></li>`),
+      ...live.filter(r => r.isNew).map(r => `<li><span class="pill today">New</span><div class="row-main"><b>${esc(r.name)}</b> started ${esc(relDay(r.first).toLowerCase())}: ${esc(money(r.latest))} ${r.cadence}, ${esc(money(r.annual, 1))} a year.</div></li>`),
+      ...(small.length >= 2 ? [`<li><span class="pill med">Adds up</span><div class="row-main">${small.length} small subscriptions under ${esc(money(15, 1))} a month come to <b>${esc(money(sum(small, "annual"), 1))} a year</b>: ${esc(small.map(r => r.name).join(", "))}.</div></li>`] : []),
+      ...stopped.filter(r => r.ago <= 120).map(r => `<li><span class="pill">Stopped?</span><div class="row-main"><b>${esc(r.name)}</b> hasn't been charged since ${esc(fmtShort(r.last))}. If you cancelled it, good. If not, check it.</div></li>`),
+    ];
+    const row = r => `<li style="flex-wrap:wrap"><div class="row-main"><div class="row-title" style="font-weight:600">${esc(r.name)}</div>
+        <div class="row-meta"><span class="pill">${esc(r.cat)}</span><span class="pill">${r.cadence}</span>${r.active && r.next ? `<span class="pill">next ~${esc(fmtShort(r.next))}</span>` : `<span class="pill">last ${esc(fmtShort(r.last))}</span>`}${r.rise ? `<span class="pill high">+${r.rise.pct}%</span>` : ""}${r.isNew ? '<span class="pill today">new</span>' : ""}</div></div>
+      <span class="cat-amt">${esc(money(r.latest))}<small>${esc(money(r.annual, 1))} a year</small></span>
+      <span style="display:flex;gap:6px;flex-basis:100%;justify-content:flex-end">${r.inPlan ? '<span class="muted" style="font-size:.78rem">In your plan</span>' : `<button class="btn small" data-rec-bill="${esc(r.key)}">Add to plan</button>`}<button class="btn small" data-rec-no="${esc(r.key)}">Not recurring</button></span></li>`;
+    return head + `
+      <section class="sheet" style="margin-bottom:16px"><div class="kpis">
+        <div class="kpi"><div class="eyebrow">Commitments</div><div class="v">${esc(money(sum(commit_, "monthly"), 1))}</div><div class="s">a month · housing, childcare, loans, bills, insurance</div></div>
+        <div class="kpi"><div class="eyebrow">Subscriptions &amp; other</div><div class="v">${esc(money(sum(subs, "monthly"), 1))}</div><div class="s">a month · ${subs.length} running</div></div>
+        <div class="kpi"><div class="eyebrow">All recurring</div><div class="v">${esc(money(sum(live, "annual"), 1))}</div><div class="s">a year</div></div>
+      </div></section>
+      ${flags.length ? `<section class="sheet" style="margin-bottom:16px"><h2>Worth a look <small>${flags.length}</small></h2><ul class="rows">${flags.join("")}</ul></section>` : ""}
+      <section class="sheet" style="margin-bottom:16px"><h2>Commitments <small>${commit_.length}</small></h2>${commit_.length ? `<ul class="rows">${commit_.map(row).join("")}</ul>` : '<p class="empty">None found.</p>'}</section>
+      <section class="sheet" style="margin-bottom:16px"><h2>Subscriptions &amp; other regulars <small>${subs.length}</small></h2>${subs.length ? `<ul class="rows">${subs.map(row).join("")}</ul>` : '<p class="empty">None found.</p>'}
+        ${stopped.length ? `<details class="sub"><summary>Stopped or paused (${stopped.length})</summary><ul class="rows">${stopped.map(row).join("")}</ul></details>` : ""}</section>
+      <p class="muted" style="font-size:.8rem">Found by looking for the same payee charging at a regular interval over the last 13 months. Tap “Not recurring” to hide one, or change a payment's category on the Spending tab.</p>`;
+  }
+
   function viewMoney() {
-    const mtab = ui.moneyTab || "plan";
-    const seg = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Money view">${[["plan", "Plan"], ["spending", "Spending"]].map(([k, l]) => `<button type="button" data-moneytab="${k}" aria-pressed="${mtab === k}">${l}</button>`).join("")}</div></div>`;
+    const mtab = ui.moneyTab || "overview";
+    const seg = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Money view">${[["overview", "Overview"], ["recurring", "Recurring"], ["plan", "Plan"], ["spending", "Spending"]].map(([k, l]) => `<button type="button" data-moneytab="${k}" aria-pressed="${mtab === k}">${l}</button>`).join("")}</div></div>`;
+    if (mtab === "overview") return viewMoneyOverview(seg);
+    if (mtab === "recurring") return viewRecurring(seg);
     if (mtab === "plan") return viewPlan(seg);
     if (!ui.month) ui.month = defaultMonth();
     const key = ui.month, st = monthStats(key), prev = monthStats(shiftMonth(key, -1));
@@ -3063,6 +3286,37 @@ html, body { overflow-x: clip; }
   app.addEventListener("dragover", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (d) { ev.preventDefault(); d.classList.add("over"); } });
   app.addEventListener("dragleave", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (d) d.classList.remove("over"); });
   app.addEventListener("drop", ev => { const d = ev.target.closest && ev.target.closest("#cap-drop"); if (!d) return; ev.preventDefault(); d.classList.remove("over"); addCapFiles(ev.dataTransfer.files); });
+  // ----- money oversight events -----
+  app.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.ck) { const cur = todayStr().slice(0, 7); let k = shiftMonth(ui.ckShown || cur, +b.dataset.ck); if (k > cur) k = cur; ui.ckMonth = k; render(); }
+    else if (b.hasAttribute("data-goal-edit")) { ui.goalEdit = !ui.goalEdit; render(); }
+    else if (b.hasAttribute("data-goal-remove")) { if (!arm(b)) return; delete S.plan.goal; ui.goalEdit = false; commit("Goal removed"); }
+    else if (b.dataset.recNo) { S.plan.dismissed["rec:" + b.dataset.recNo] = true; commit("Hidden from recurring"); }
+    else if (b.dataset.recBill) {
+      const r = recurringList().find(x => x.key === b.dataset.recBill); if (!r) return;
+      const last = parse(r.last), when = r.next || ymd(addDays(last, r.cadence === "yearly" ? 365 : 14));
+      const sched = r.cadence === "monthly" ? { freq: "monthly", day: last.getDate() } : r.cadence === "weekly" ? { freq: "weekly", weekday: last.getDay() } : r.cadence === "quarterly" ? { freq: "monthly", day: last.getDate() } : { freq: r.cadence, date: when };
+      const amount = r.cadence === "quarterly" ? Math.round(r.latest / 3 * 100) / 100 : r.latest;
+      S.bills.push({ id: uid(), name: r.name, kind: "bill", amount, cat: r.cat, ...sched });
+      commit(`Added ${r.name} to your plan${r.cadence === "quarterly" ? " as a monthly third" : ""}`);
+    }
+  });
+  app.addEventListener("submit", ev => {
+    const f = ev.target;
+    if (f.dataset.form === "goal") {
+      ev.preventDefault();
+      const tgt = parseAmount(f.elements.target.value); if (!tgt) { toast("Add a target amount"); return; }
+      const old = S.plan.goal;
+      S.plan.goal = { name: f.elements.name.value.trim().slice(0, 60) || "Savings goal", target: Math.abs(tgt), by: f.elements.by.value || "", start: Math.abs(parseAmount(f.elements.start.value) || 0), since: old && old.since ? old.since : todayStr() };
+      ui.goalEdit = false; commit(old ? "Goal saved" : "Goal set");
+    } else if (f.dataset.form === "goal-add") {
+      ev.preventDefault();
+      const a = parseAmount(f.elements.amount.value); if (!a) { toast("Type how much you saved"); return; }
+      S.transactions.push({ id: uid(), date: todayStr(), desc: "Moved to savings", amount: -Math.abs(a), category: "Savings", manual: true, byHand: true, created: Date.now(), account: "Added by hand" });
+      commit(`${money(Math.abs(a))} added to your goal`);
+    }
+  });
   app.addEventListener("keydown", ev => { if (ev.target.id === "cap-text" && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ev.target.form.requestSubmit(); } });
 
 
@@ -3441,6 +3695,7 @@ html, body { overflow-x: clip; }
         S.transactions.push({ id: uid(), ...t, category: cat, account, importId, ...(mi >= 0 ? { manual: true } : {}) });
       });
       if (balance && (!S.plan.balance || S.plan.balance.ex || balance.at >= S.plan.balance.at)) S.plan.balance = { amount: balance.amount, at: balance.at, source: "statement", account, ts: at(balance.at, "23:59") };
+      pairTransfers();
       S.imports.push({ id: importId, name: p.name, account, count: rows.length, at: Date.now() });
       ui.pending = null; ui.cat = null;
       ui.month = rows.reduce((m, t) => (t.date > m ? t.date : m), "").slice(0, 7) || ui.month;
