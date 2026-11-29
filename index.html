@@ -1251,7 +1251,7 @@ html, body { overflow-x: clip; }
   }
 
   // ----- Morning news (rows written by the morning news task) -----
-  let news = null, stopNews = null;
+  let news = null, stopNews = null, newsTried = "", newsBuilding = false;
   function startNews() {
     if (stopNews) stopNews();
     const uid = supaUser.id; let stopped = false;
@@ -1260,7 +1260,12 @@ html, body { overflow-x: clip; }
       const { data, error } = await supa.from("daybook_news").select("day,items").eq("user_id", uid).gte("day", since).order("day", { ascending: false }).limit(1);
       if (stopped || error) return;
       const next = data && data[0] && Array.isArray(data[0].items) ? data[0] : null;
-      if (canon(next) !== canon(news)) { news = next; if (current === "today") render(); }
+      if (canon(next) !== canon(news)) { news = next; if (current === "news") render(); }
+      // no brief for today yet: build one from the news feeds (once per day per device)
+      if ((!next || next.day !== todayStr()) && newsTried !== todayStr()) {
+        newsTried = todayStr(); newsBuilding = true; if (current === "news") render();
+        brainCall("news").then(r => { newsBuilding = false; if (r && r.saved) pull(); else if (current === "news") render(); }).catch(() => { newsBuilding = false; if (current === "news") render(); });
+      }
     };
     const onVis = () => { if (!document.hidden) pull(); };
     document.addEventListener("visibilitychange", onVis);
@@ -2999,7 +3004,7 @@ html, body { overflow-x: clip; }
   function viewNews() {
     const head = `<div class="view-head"><div><div class="eyebrow">News</div><h1>Morning brief</h1><p class="tagline-sm">The day's news, boiled down.</p></div></div>`;
     if (!supaUser) return head + `<section class="sheet"><p class="empty" style="padding:0">${isFramed() ? "The morning brief appears on the web version of Daybook." : 'The morning brief arrives in your account each morning. <a href="#account">Sign in</a> to see it.'}</p></section>`;
-    if (!news || !news.items.length) return head + '<section class="sheet"><p class="empty" style="padding:0">No brief yet today. It arrives each morning at about 6:45.</p></section>';
+    if (!news || !news.items.length) return head + `<section class="sheet"><p class="empty" style="padding:0">${newsBuilding ? "Putting this morning's brief together…" : "No brief yet. It's built from RTÉ and BBC the first time you open Daybook each day."}</p></section>`;
     return head + newsPanel(true) + '<p class="muted" style="font-size:.85rem">Tap “Save” on a story to keep it in your notes.</p>';
   }
   function viewMore() {

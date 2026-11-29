@@ -4,6 +4,7 @@
 // POST { action: "delete", ids: [...] }   -> removes notes from the index
 // POST { action: "organize" }             -> groups your notes into themes per area (daybook_themes)
 // POST { action: "ask", q, area? }        -> semantic search across your notes, plus an answer
+// POST { action: "news" }                 -> builds today's morning brief from RTÉ and BBC feeds if there isn't one yet
 // With an ANTHROPIC_API_KEY secret set, Claude writes the summaries, themes and answers. Without it, everything still works
 // using the embeddings and simple rules, so nothing blocks on it.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -148,6 +149,49 @@ async function organize(uid: string) {
   return rowsOut.length;
 }
 
+// ---------- morning news (RSS, so it never depends on anything else being connected) ----------
+const FEEDS = [
+  { url: "https://www.rte.ie/feeds/rss/?index=/news/", src: "RTÉ" },
+  { url: "https://www.rte.ie/feeds/rss/?index=/sport/", src: "RTÉ Sport", section: "Sport" },
+  { url: "https://feeds.bbci.co.uk/news/world/rss.xml", src: "BBC", section: "World" },
+];
+const QUOTA: Record<string, number> = { Ireland: 4, Politics: 2, World: 3, Business: 1, Sport: 4 };
+const decode = (t: string) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/[⁠​]/g, "").replace(/\s+/g, " ").trim();
+const tag = (x: string, t: string) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? decode(m[1]) : ""; };
+function sectionOf(link: string, cat: string, def?: string) {
+  if (def) return def;
+  if (/\/sport\//.test(link)) return "Sport";
+  if (/\/(entertainment|lifestyle|culture|brainstorm)\//.test(link) || /analysis-and-comment|behind-the-story/.test(link)) return "";
+  if (/\/news\/politics\//.test(link) || /^politics$/i.test(cat)) return "Politics";
+  if (/\/news\/business\//.test(link) || /^business$/i.test(cat)) return "Business";
+  if (/\/news\/(world|europe|middle-east|ukraine|uk|us)\//.test(link) || /^(world|europe|middle east|ukraine|uk|gaza|us)$/i.test(cat)) return "World";
+  return "Ireland";
+}
+async function buildNews(uid: string, force: boolean) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin" }).format(new Date());
+  if (!force) { const { data } = await admin.from("daybook_news").select("day").eq("user_id", uid).eq("day", day).limit(1); if (data && data.length) return { day, saved: false }; }
+  const cutoff = Date.now() - 36 * 3600e3, seen = new Set<string>(), picked: Record<string, unknown[]> = {};
+  for (const f of FEEDS) {
+    let xml = "";
+    try { const r = await fetch(f.url, { headers: { "user-agent": "Daybook/1.0 (personal news brief)" }, signal: AbortSignal.timeout(8000) }); if (r.ok) xml = await r.text(); } catch { continue; }
+    for (const m of xml.match(/<item[\s>][\s\S]*?<\/item>/g) || []) {
+      const headline = tag(m, "title"), url = tag(m, "link"), when = Date.parse(tag(m, "pubDate"));
+      if (!headline || !/^https:\/\//.test(url) || (when && when < cutoff)) continue;
+      const sec = sectionOf(url, tag(m, "category"), f.section); if (!sec) continue;
+      const key = headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 60); if (seen.has(key)) continue;
+      const list = (picked[sec] ||= []); if (list.length >= (QUOTA[sec] || 2)) continue;
+      seen.add(key);
+      let summary = tag(m, "description"); if (summary.length > 260) summary = summary.slice(0, 257).replace(/\s+\S*$/, "") + "…";
+      list.push({ section: sec, headline: headline.slice(0, 160), summary, source: f.src, url });
+    }
+  }
+  const items = ["Ireland", "Politics", "World", "Business", "Sport"].flatMap(s => picked[s] || []);
+  if (!items.length) return { day, saved: false, error: "No stories could be fetched" };
+  const { error } = await admin.from("daybook_news").upsert({ user_id: uid, day, items, created_at: new Date().toISOString() }, { onConflict: "user_id,day" });
+  if (error) throw error;
+  return { day, saved: true, count: items.length };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -192,6 +236,7 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "organize") return json({ themes: await organize(uid) });
+    if (body.action === "news") return json(await buildNews(uid, body.force === true));
 
     if (body.action === "ask") {
       const q = String(body.q || "").trim().slice(0, 500);
