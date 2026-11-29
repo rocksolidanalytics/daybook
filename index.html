@@ -735,6 +735,7 @@ html, body { overflow-x: clip; }
   .sync::before { width: 9px; height: 9px; }
 }
 
+.cap-ask { font-size: 1.35rem; margin: 6px 0 10px; }
 /* ---------- money oversight ---------- */
 .ck-lines { margin: 14px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .fx-bar { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--field); }
@@ -3129,7 +3130,12 @@ html, body { overflow-x: clip; }
     const openTodos = S.log.filter(e => e.kind === "todo" && !e.done && !e.ex).length + S.tasks.filter(t => !t.done && t.due && t.due <= today && !t.ex).length;
     const pending = supaUser && brain.loaded ? corpus(false).filter(c => !brain.ai[c.id]).length : 0;
     return `
-      <div class="view-head cap-head"><div><div class="eyebrow">${esc(fmtLong(now))}</div><h1>What's on your mind?</h1><p class="tagline-sm">Dump it here. Daybook files it for you.</p></div></div>
+      <div class="today-head">
+        <div><div class="eyebrow">${esc(fmtLong(now))} · Week ${isoWeek(now)}</div><h1>${now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening"}.</h1>
+          <p class="tagline">${esc(TAGLINES[dayOfYear(now) % TAGLINES.length])}</p></div>
+        <div class="hero-side"><div class="yearbar"><div class="eyebrow">Day ${dayOfYear(now)} of ${daysInYear(now.getFullYear())}</div><div class="track"><div class="fill" style="width:${(dayOfYear(now) / daysInYear(now.getFullYear()) * 100).toFixed(1)}%"></div></div></div>${dayCard(now)}</div>
+      </div>
+      <h2 class="cap-ask">What's on your mind?</h2>
       <section class="sheet">
         <form data-form="capture" class="cap-form">
           <div class="cap-box" id="cap-drop">
