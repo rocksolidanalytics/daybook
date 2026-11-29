@@ -3383,7 +3383,7 @@ html, body { overflow-x: clip; }
     const driving = [], caught = [], seen = new Set();
     const push = (arr, label, e, text) => { const t = first(text); const k = t.toLowerCase(); if (!t || seen.has(k)) return; seen.add(k); const l = lead(e); arr.push({ b: label + (l ? " – " + l : ""), t }); };
     W.hi.filter(h => h.k === "Decision").forEach(h => push(driving, "Driving", h.e, h.x));
-    W.meetings.forEach(e => push(driving, "Driving", e, [(e.people || []).length ? `Met ${e.people.join(", ")}.` : "", e.text ? first(e.text) : ""].filter(Boolean).join(" ") || (e.title || "Meeting")));
+    W.meetings.forEach(e => push(driving, "Driving", e, [(e.people || []).length ? `Met ${e.people.join(", ")}` : "", e.text ? first(e.text) : ""].filter(Boolean).join(" – ") || (e.title || "Meeting")));
     W.done.forEach(e => push(driving, "Done", e, e.text));
     W.entries.filter(e => e.kind !== "todo" && ISSUE_RE.test(e.text)).forEach(e => push(caught, "Caught early", e, (e.text.split(/(?<=[.!?])\s+|\n/).find(s => ISSUE_RE.test(s)) || e.text)));
     W.open.slice(0, 4).forEach(e => push(caught, "Next", e, e.text));
