@@ -736,6 +736,17 @@ html, body { overflow-x: clip; }
 }
 
 .cap-ask { font-size: 1.35rem; margin: 6px 0 10px; }
+.cap-meet { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.cap-meet #cap-title { min-height: 46px; font-size: 1.05rem; font-weight: 600; }
+.cap-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--sheet); }
+.cap-who input { border: 0 !important; flex: 1 1 140px; min-width: 0; min-height: 30px !important; padding: 2px 4px; background: transparent !important; }
+.cap-who .mention { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; }
+.cap-x { border: 0; background: none; color: inherit; padding: 0; font-size: .7rem; cursor: pointer; line-height: 1; }
+.meet-head { display: block; }
+.reader .meet-head { font-size: 1.05rem; }
+.wk-day + .wk-day { margin-top: 14px; }
+.wk-day .eyebrow { margin-bottom: 2px; }
+.wk-pre { white-space: pre-wrap; font: inherit; font-size: .88rem; background: var(--bg); border-radius: 10px; padding: 12px; margin: 8px 0 0; }
 /* ---------- money oversight ---------- */
 .ck-lines { margin: 14px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .fx-bar { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--field); }
@@ -1762,7 +1773,7 @@ html, body { overflow-x: clip; }
     if (booting) { remindBar.hidden = true; return; }
     const due = dueReminders();
     document.title = due.length ? `(${due.length}) Daybook` : "Daybook";
-    if (["capture", "brain", "news"].includes(current)) { remindBar.hidden = true; return; } // keep the note flow calm: reminders still chime and show on Today
+    if (["capture", "brain", "news", "week"].includes(current)) { remindBar.hidden = true; return; } // keep the note flow calm: reminders still chime and show on Today
     if (!due.length) { remindBar.hidden = true; remindBar.innerHTML = ""; return; }
     remindBar.hidden = false;
     const shown = due.length > 1 && !ui.barOpen ? due.slice(0, 1) : due;
@@ -1868,7 +1879,7 @@ html, body { overflow-x: clip; }
     return `<li class="${todo && e.done ? "done" : ""} ${tp ? `has-topic t-${tp.color}` : ""}">
       <span class="time">${esc(e.time || "")}</span>
       ${todo ? `<input type="checkbox" class="check" data-log-done="${e.id}" ${e.done ? "checked" : ""} aria-label="Mark follow-up done">` : '<span class="bullet" aria-hidden="true"></span>'}
-      <div class="txt">${entryHtml(e, { hideOwn: !!S.settings.logGroup })} ${exPill(e)}${imgThumbs(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
+      <div class="txt">${e.kind === "meeting" ? meetHead(e) + "<br>" : ""}${entryHtml(e, { hideOwn: !!S.settings.logGroup })} ${exPill(e)}${imgThumbs(e)}${todo && e.done && e.doneDate && e.doneDate !== e.date ? ` <span class="pill">done ${esc(fmtShort(e.doneDate))}</span>` : ""}${e.remindAt && !(todo && e.done) ? ` <span class="pill today bell">${BELL}${esc(remindWhen(e.remindAt))}</span>` : ""}
         ${ui.remindEdit === "fu:" + e.id ? `<form class="remind-edit" data-form="entry-remind" data-id="${e.id}"><span class="muted" style="font-size:.8rem">Remind me</span><input type="date" id="re-date-${e.id}" name="date" value="${esc((e.remindAt || "").split("T")[0] || e.date)}" aria-label="Reminder date"><input type="time" id="re-time-${e.id}" name="time" value="${esc((e.remindAt || "").split("T")[1] || "")}" aria-label="Reminder time" required><button class="btn small primary" type="submit">Set</button>${e.remindAt ? `<button class="btn small" type="button" data-clear-remind="${e.id}">Remove</button>` : ""}<button class="btn small" type="button" data-remind-cancel>Cancel</button></form>` : ""}</div>
       <button class="bell-btn ${e.remindAt ? "on" : ""}" data-entry-remind="${e.id}" aria-label="${e.remindAt ? "Change reminder" : "Add a reminder"}" title="${e.remindAt ? "Change reminder" : "Remind me"}">${BELL}</button>
       ${delBtn("log", e.id, e.text)}</li>`;
@@ -2800,9 +2811,9 @@ html, body { overflow-x: clip; }
     </div></details>`;
   }
 
-  const views = { capture: viewCapture, brain: viewBrain, news: viewNews, more: viewMore, today: viewToday, tasks: viewTasks, habits: viewRoutines, routines: viewRoutines, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog, account: viewAccount };
+  const views = { capture: viewCapture, brain: viewBrain, week: viewWeek, news: viewNews, more: viewMore, today: viewToday, tasks: viewTasks, habits: viewRoutines, routines: viewRoutines, calendar: viewCalendar, notes: viewNotes, money: viewMoney, log: viewLog, account: viewAccount };
   let current = "capture";
-  const navOf = v => ["capture", "brain", "news", "money"].includes(v) ? v : "more";
+  const navOf = v => v === "week" ? "brain" : ["capture", "brain", "news", "money"].includes(v) ? v : "more";
   function render(keepFocus) {
     const active = keepFocus && document.activeElement && document.activeElement.id;
     if (booting) { app.innerHTML = '<div class="loading"><h2>Loading your Daybook…</h2><p>Fetching your synced entries.</p></div>'; return; }
@@ -2892,17 +2903,21 @@ html, body { overflow-x: clip; }
     return { text, kind, remind, topic, people, area, auto: !forcedArea };
   }
   async function captureSave(o) {
-    const raw = (o.text || "").trim(), imgs = o.images || [];
-    if (!raw && !imgs.length) { toast("Type something first"); return null; }
-    const d = detectCapture(raw, o.area || null), date = o.date || todayStr(), id = uid();
+    const raw = (o.text || "").trim(), imgs = o.images || [], mt = o.meeting;
+    if (!raw && !imgs.length && !(mt && mt.title)) { toast(mt ? "Give the meeting a name or add some notes" : "Type something first"); return null; }
+    const d = detectCapture(raw, o.area || (mt ? "work" : null)), date = o.date || todayStr(), id = uid();
+    if (mt) { d.kind = "note"; d.remind = null; (mt.who || []).forEach(n => { if (!d.people.some(p => p.toLowerCase() === n.toLowerCase())) d.people.push(n); }); }
     let paths = [];
     if (imgs.length) { paths = await uploadImages(id, imgs); if (!paths) return null; }
     let remindAt = null;
     if (d.remind) remindAt = (d.remind.tomorrow ? ymd(addDays(parse(date), 1)) : date) + "T" + d.remind.time;
-    const e = { id, date, area: d.area, time: date === todayStr() ? nowTime() : "", text: d.text || "Screenshot", kind: d.kind, done: false, source: o.source || "capture",
+    const e = { id, date, area: d.area, time: date === todayStr() ? nowTime() : "", text: mt ? raw : (d.text || "Screenshot"), kind: mt ? "meeting" : d.kind, done: false, source: o.source || "capture", ...(mt ? { title: (mt.title || "Meeting").slice(0, 120) } : {}),
       ...(d.auto ? { autoArea: true } : {}), ...(d.topic ? { topic: d.topic } : {}), ...(d.people.length ? { people: d.people } : {}), ...(paths.length ? { images: paths } : {}), ...(remindAt ? { remindAt } : {}) };
     S.log.push(e); S.settings.lastCapArea = d.area;
-    const bits = [(d.area === "work" ? "Work" : "Life") + (d.auto ? " (auto)" : "")];
+    let actions = 0;
+    if (mt && raw) raw.split("\n").forEach(line => { const m = line.match(ACTION_RE); if (!m) return; const t = m[1].trim(); if (!t) return; const who = d.people.filter(p => new RegExp("(^|[^A-Za-z])@?" + escRe(p) + "(?![A-Za-z])", "i").test(t)); S.log.push({ id: uid(), date, area: d.area, time: e.time, text: t, kind: "todo", done: false, source: "meeting", parent: id, ...(who.length ? { people: who } : {}), ...(d.topic ? { topic: d.topic } : {}) }); actions++; });
+    const bits = [mt ? "Meeting" : (d.area === "work" ? "Work" : "Life") + (d.auto ? " (auto)" : "")];
+    if (actions) bits.push(`${actions} action${actions === 1 ? "" : "s"} added to your to-dos`);
     const tp = topicById(d.topic); if (tp) bits.push("#" + tp.name);
     if (d.people.length) bits.push(d.people.map(p => "@" + p).join(" "));
     if (d.kind === "todo") bits.push(remindAt ? "to-do, reminder " + remindWhen(remindAt) : "to-do");
@@ -2946,9 +2961,10 @@ html, body { overflow-x: clip; }
   const imgThumbs = e => (e && (e.images || []).length) ? `<div class="cap-imgs">${e.images.map(p => `<a target="_blank" rel="noopener noreferrer"><img data-img="${esc(p)}" alt="Screenshot"></a>`).join("")}</div>` : "";
 
   // ----- everything searchable, in one list -----
+  const entryFullText = e => (e.kind === "meeting" ? (e.title || "Meeting") + "\n" + ((e.people || []).length ? "With " + e.people.map(p => "@" + p).join(", ") + "\n" : "") : "") + (e.text || "");
   function corpus(withEx) {
     const out = [];
-    S.log.forEach(e => { if ((withEx || !e.ex) && (e.text || "").trim()) out.push({ id: e.id, type: "log", date: e.date, area: e.area, text: e.text, e }); });
+    S.log.forEach(e => { const tx = entryFullText(e); if ((withEx || !e.ex) && tx.trim()) out.push({ id: e.id, type: "log", date: e.date, area: e.area, text: tx, e }); });
     S.notes.forEach(n => { if ((withEx || !n.ex) && ((n.title || "") + (n.body || "")).trim()) out.push({ id: "note:" + n.id, type: "note", date: ymd(new Date(n.updated || Date.now())), area: null, text: (n.title ? n.title + "\n" : "") + (n.body || ""), n }); });
     Object.entries(S.dayNotes).forEach(([k, v]) => { if (v && v.trim()) { const [date, area] = k.split("|"); out.push({ id: "day:" + k, type: "day", date, area, text: v, k }); } });
     return out;
@@ -3048,11 +3064,12 @@ html, body { overflow-x: clip; }
   const areaPill = (area, auto) => area ? `<span class="pill chip-${area}">${area === "work" ? "Work" : "Life"}${auto ? " · auto" : ""}</span>` : "";
   function noteCard(c, q) {
     const ai = brain.ai[c.id], e = c.e, tp = e ? topicById(e.topic) : null;
-    const text = c.text.length > 360 ? c.text.slice(0, 360) + "…" : c.text;
-    const kindPill = c.type === "note" ? '<span class="pill">Note</span>' : c.type === "day" ? '<span class="pill">Day notes</span>' : e && e.kind === "todo" ? `<span class="pill ${e.done ? "" : "high"}">To-do${e.done ? " done" : ""}</span>` : "";
+    const body = e && e.kind === "meeting" ? (e.text || "") : c.text;
+    const text = body.length > 360 ? body.slice(0, 360) + "…" : body;
+    const kindPill = e && e.kind === "meeting" ? '<span class="pill today">Meeting</span>' : c.type === "note" ? '<span class="pill">Note</span>' : c.type === "day" ? '<span class="pill">Day notes</span>' : e && e.kind === "todo" ? `<span class="pill ${e.done ? "" : "high"}">To-do${e.done ? " done" : ""}</span>` : "";
     return `<li><button type="button" class="ncard" data-read="${esc(c.id)}">
       <span class="ncard-meta"><span class="pill">${esc(relDay(c.date))}${e && e.time ? " · " + esc(e.time) : ""}</span>${areaPill(effArea(c), e && e.autoArea)}${tp ? `<span class="tchip t-${tp.color}">#${esc(tp.name)}</span>` : ""}${kindPill}${e && (e.images || []).length ? '<span class="pill">Screenshot</span>' : ""}${exPill(e || {})}</span>
-      <span class="ncard-text">${q ? hilite(text, q) : withMentions(esc(text), true)}</span>
+      ${meetHead(e)}${text ? `<span class="ncard-text">${q ? hilite(text, q) : withMentions(esc(text), true)}</span>` : ""}
       ${ai && ai.summary ? `<span class="ncard-ai"><span class="serif">In short</span> · ${esc(ai.summary)}</span>` : ""}
     </button></li>`;
   }
@@ -3064,12 +3081,13 @@ html, body { overflow-x: clip; }
     const e = c.e, ai = brain.ai[c.id], area = effArea(c);
     const list = (label, xs) => xs && xs.length ? `<div><div class="eyebrow">${label}</div><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
     const body = ui.readEdit
-      ? `<textarea id="reader-edit" aria-label="Edit note">${esc(c.text)}</textarea>`
+      ? `<textarea id="reader-edit" aria-label="Edit note">${esc(e ? e.text : c.text)}</textarea>`
       : `<div class="reader-text">${e ? entryHtml(e, { plain: true }) : withMentions(esc(c.text), true)}</div>`;
     readerEl.innerHTML = `<div class="quick-back" data-rd-close></div>
       <div class="quick-sheet reader" role="dialog" aria-modal="true" aria-label="Note">
         <div class="quick-head"><div class="eyebrow">${esc(fmtLong(parse(c.date)))}${e && e.time ? " · " + esc(e.time) : ""}${c.type === "note" ? " · Note" : c.type === "day" ? " · Day notes" : ""}</div><button class="icon-btn" data-rd-close aria-label="Close" style="font-size:1.3rem;line-height:1">✕</button></div>
         ${e ? `<div class="seg" role="group" aria-label="Work or life"><button type="button" data-rd-area="work" aria-pressed="${e.area === "work"}">Work</button><button type="button" data-rd-area="life" aria-pressed="${e.area === "life"}">Life</button></div>${e.autoArea ? '<span class="muted" style="font-size:.78rem;margin-top:-6px">Filed automatically. Tap to change.</span>' : ""}` : areaPill(area)}
+        ${meetHead(e)}
         ${body}
         ${imgThumbs(e)}
         ${ai && (ai.summary || (ai.decisions || []).length || (ai.takeaways || []).length || (ai.themes || []).length) ? `<div class="reader-ai">
@@ -3109,7 +3127,7 @@ html, body { overflow-x: clip; }
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !readerEl.hidden) { closeReader(); render(true); } });
 
   // ----- views: Capture, Brain, News, More -----
-  const capState = { date: null, area: "", imgs: [] };
+  const capState = { date: null, area: "", imgs: [], meeting: false, title: "", who: [] };
   let capDraft = ""; try { capDraft = localStorage.getItem("daybook.draft") || ""; } catch (e) {}
   let draftTimer;
   function setDraft(v) { capDraft = v; clearTimeout(draftTimer); draftTimer = setTimeout(() => { try { if (v) localStorage.setItem("daybook.draft", v); else localStorage.removeItem("daybook.draft"); } catch (e) {} }, 300); }
@@ -3138,14 +3156,20 @@ html, body { overflow-x: clip; }
       <h2 class="cap-ask">What's on your mind?</h2>
       <section class="sheet">
         <form data-form="capture" class="cap-form">
+          ${capState.meeting ? (() => { const sugg = workPeople().filter(n => !capState.who.some(w => w.toLowerCase() === n.toLowerCase())).slice(0, 6); return `<div class="cap-meet">
+            <input type="text" id="cap-title" value="${esc(capState.title)}" placeholder="Meeting, e.g. Q1 pricing review" aria-label="Meeting name" autocomplete="off" enterkeyhint="next">
+            <div class="cap-who">${capState.who.map((n, i) => `<span class="mention">@${esc(n)} <button type="button" class="cap-x" data-cap-who-rm="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join("")}<input type="text" id="cap-who-in" list="cap-people" placeholder="${capState.who.length ? "Add someone" : "Who was there? Type a name, Enter to add"}" aria-label="Who was there" autocomplete="off" enterkeyhint="done"></div>
+            <datalist id="cap-people">${workPeople().map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+            ${sugg.length ? `<div class="ask-egs" style="margin-top:6px">${sugg.map(n => `<button type="button" class="btn small" data-cap-who-add="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>` : ""}</div>`; })() : ""}
           <div class="cap-box" id="cap-drop">
-            <textarea id="cap-text" name="text" rows="5" placeholder="A thought, meeting notes, something to remember, a screenshot… No need to tag or file anything." aria-label="Brain dump">${esc(capDraft)}</textarea>
+            <textarea id="cap-text" name="text" rows="5" placeholder="${capState.meeting ? "Notes and decisions. Start a line with “todo” or “action” and it becomes a to-do." : "A thought, meeting notes, something to remember, a screenshot… No need to tag or file anything."}" aria-label="${capState.meeting ? "Meeting notes" : "Brain dump"}">${esc(capDraft)}</textarea>
             ${micBtn("cap-text")}
           </div>
           ${capState.imgs.length ? `<div class="cap-imgs">${capState.imgs.map((im, i) => `<span class="cap-pend"><img src="${im.url}" alt="Screenshot to attach"><button type="button" class="icon-btn" data-cap-unimg="${i}" aria-label="Remove screenshot">✕</button></span>`).join("")}</div>` : ""}
           <div class="cap-bar">
             <input type="date" id="cap-date" name="date" value="${d}" aria-label="Date" title="Date (today unless you change it)">
             <div class="seg" role="group" aria-label="Work or life">${[["", "Auto"], ["work", "Work"], ["life", "Life"]].map(([k, l]) => `<button type="button" data-cap-area="${k}" aria-pressed="${capState.area === k}">${l}</button>`).join("")}</div>
+            <button type="button" class="btn small ${capState.meeting ? "on" : ""}" data-cap-meeting aria-pressed="${capState.meeting}">Meeting</button>
             <label class="btn small cap-attach">Screenshot<input type="file" accept="image/*" id="cap-file" multiple hidden></label>
             <button class="btn primary" type="submit">Save</button>
           </div>
@@ -3156,7 +3180,7 @@ html, body { overflow-x: clip; }
         ${recent.length ? `<ul class="nlist">${recent.map(c => noteCard(c)).join("")}</ul>` : '<p class="empty">Nothing yet. Your first brain dump will show up here.</p>'}
         ${pending ? `<p class="brain-status">${pending} note${pending === 1 ? "" : "s"} being organised in the background…</p>` : ""}
       </section>
-      <div class="secondary-strip">${dueReminders().length ? `<a href="#today">${dueReminders().length} reminder${dueReminders().length === 1 ? "" : "s"} due</a> · ` : ""}${openTodos ? `<a href="#today">${openTodos} to-do${openTodos === 1 ? "" : "s"} open</a> · ` : ""}<a href="#today">Today</a> · <a href="#log">Daily log</a> · <a href="#routines">Routines</a></div>`;
+      <div class="secondary-strip">${dueReminders().length ? `<a href="#today">${dueReminders().length} reminder${dueReminders().length === 1 ? "" : "s"} due</a> · ` : ""}${openTodos ? `<a href="#today">${openTodos} to-do${openTodos === 1 ? "" : "s"} open</a> · ` : ""}<a href="#week">This week</a> · <a href="#today">Today</a> · <a href="#log">Daily log</a> · <a href="#routines">Routines</a></div>`;
   }
   const THEME_COLORS = ["blue", "green", "orange", "pink", "purple", "teal", "red", "yellow"];
   const themeColor = n => THEME_COLORS[parseInt(bhash(n), 36) % THEME_COLORS.length];
@@ -3215,7 +3239,7 @@ html, body { overflow-x: clip; }
     const status = !supaUser ? (isFramed() ? "Search works on everything on this device. AI organising runs on the web version." : "Search works on everything on this device. Sign in to switch on AI organising and smart search.")
       : brain.err ? brain.err : brain.busy || pending ? `Organising ${pending || "new"} note${pending === 1 ? "" : "s"} in the background…` : brain.loaded ? `All ${corpus(false).length} notes organised.` : "";
     return `
-      <div class="view-head"><div><div class="eyebrow">Second brain</div><h1>Ask your notes</h1><p class="tagline-sm">Everything you've dumped, organised for you.</p></div></div>
+      <div class="view-head"><div><div class="eyebrow">Second brain</div><h1>Ask your notes</h1><p class="tagline-sm">Everything you've dumped, organised for you.</p></div><a href="#week" class="btn small" style="text-decoration:none">This week's work</a></div>
       <section class="sheet" style="margin-bottom:16px">
         <form data-form="ask" class="ask-form"><div class="la-text"><input type="text" id="ask-q" name="q" value="${esc(A && !A.ids ? A.q : "")}" placeholder="Ask anything, e.g. what did we agree on Q1 targets?" aria-label="Ask your notes" autocomplete="off" enterkeyhint="search">${micBtn("ask-q")}</div>
           <div class="cap-bar">${seg}<button class="btn primary" type="submit">Ask</button></div></form>
@@ -3242,6 +3266,7 @@ html, body { overflow-x: clip; }
     const items = [
       ["today", "Today", "Due tasks, habits, schedule and reminders"],
       ["tasks", "Tasks", `${openTasks} open${fu ? ` · ${fu} to-do${fu === 1 ? "" : "s"} from notes` : ""}`],
+      ["week", "This week", "Work done by day, and your Monday update"],
       ["log", "Daily log", "Day, month, topics and people"],
       ["calendar", "Calendar", "This week and events"],
       ["routines", "Routines & habits", "Things you do every so often"],
@@ -3260,8 +3285,9 @@ html, body { overflow-x: clip; }
       const btn = f.querySelector('button[type="submit"]'); if (!btn || btn.disabled) return;
       btn.disabled = true; btn.textContent = "Saving…";
       const t = document.getElementById("cap-text");
-      const ok = await captureSave({ text: t ? t.value : capDraft, date: capState.date || todayStr(), area: capState.area || null, images: capState.imgs,
-        before: () => { setDraft(""); capState.imgs.forEach(i => URL.revokeObjectURL(i.url)); capState.imgs = []; capState.date = null; } });
+      const wi = document.getElementById("cap-who-in"); if (wi && wi.value.trim()) addWho(wi.value);
+      const ok = await captureSave({ text: t ? t.value : capDraft, date: capState.date || todayStr(), area: capState.area || null, images: capState.imgs, meeting: capState.meeting ? { title: capState.title.trim(), who: [...capState.who] } : null,
+        before: () => { setDraft(""); capState.imgs.forEach(i => URL.revokeObjectURL(i.url)); capState.imgs = []; capState.date = null; capState.meeting = false; capState.title = ""; capState.who = []; } });
       if (!ok) { btn.disabled = false; btn.textContent = "Save"; return; }
       document.getElementById("cap-text")?.focus();
     } else if (f.dataset.form === "ask") { ev.preventDefault(); document.activeElement?.blur?.(); runAsk(f.elements.q.value, ui.brainArea || ""); }
@@ -3323,6 +3349,112 @@ html, body { overflow-x: clip; }
       commit(`${money(Math.abs(a))} added to your goal`);
     }
   });
+  // ----- meetings: who was there, actions pulled out of the notes -----
+  const meetHead = e => e && e.kind === "meeting" ? `<span class="meet-head"><b>${esc(e.title || "Meeting")}</b>${(e.people || []).length ? ` <span class="muted">with ${e.people.map(p => "@" + esc(p)).join(", ")}</span>` : ""}</span>` : "";
+  const ACTION_RE = /^\s*(?:[-*•]\s*)?(?:\[ ?\]|todo:?|to do:?|action:?|ap:)\s*(.+)$/i;
+  function workPeople() {
+    const counts = {};
+    S.log.forEach(e => { if (e.ex || e.area !== "work") return; (e.people || []).forEach(p => { counts[p] = (counts[p] || 0) + 1; }); let m; MENTION_RE.lastIndex = 0; while ((m = MENTION_RE.exec(e.text))) counts[m[2]] = (counts[m[2]] || 0) + 1; });
+    knownNames().forEach(n => { if (!(n in counts)) counts[n] = 0; });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  }
+  const tidyName = s => { const n = String(s).replace(/^@/, "").replace(/[^A-Za-z0-9 '_-]/g, "").trim(); return n ? n[0].toUpperCase() + n.slice(1) : ""; };
+  function addWho(name) { const n = tidyName(name); if (n && !capState.who.some(x => x.toLowerCase() === n.toLowerCase())) capState.who.push(n); }
+
+  // ----- This week: work done, by day, ready for the Monday update -----
+  const ISSUE_RE = /\b(issue|issues|risk|bug|error|problem|flagged|flag|delay|delayed|blocker|blocked|caught|concern|broken|wrong|mismatch|discrepancy)\b/i;
+  function weekData(off, area) {
+    const ws = addDays(startOfWeek(new Date()), off * 7), we = addDays(ws, 6), a = ymd(ws), b = ymd(we);
+    const inW = d => d && d >= a && d <= b, okA = e => !area || e.area === area;
+    const entries = S.log.filter(e => inW(e.date) && okA(e) && !e.ex).sort((x, y) => x.date.localeCompare(y.date) || (x.time || "").localeCompare(y.time || ""));
+    const meetings = entries.filter(e => e.kind === "meeting");
+    const todos = S.log.filter(e => e.kind === "todo" && okA(e) && !e.ex);
+    const done = todos.filter(e => e.done && inW(e.doneDate || e.date)), open = todos.filter(e => !e.done && e.date <= b);
+    const ppl = {}; entries.forEach(e => { const s = new Set((e.people || []).map(p => p.toLowerCase())); let m; MENTION_RE.lastIndex = 0; while ((m = MENTION_RE.exec(e.text))) s.add(m[2].toLowerCase()); s.forEach(k => { ppl[k] = (ppl[k] || 0) + 1; }); });
+    const names = {}; knownNames().forEach(n => { names[n.toLowerCase()] = n; }); entries.forEach(e => (e.people || []).forEach(p => { names[p.toLowerCase()] = p; }));
+    const people = Object.entries(ppl).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ name: names[k] || k, n }));
+    const hi = []; entries.forEach(e => { const ai = brain.ai[e.id]; if (!ai) return; (ai.decisions || []).forEach(x => hi.push({ k: "Decision", x, e })); (ai.takeaways || []).forEach(x => hi.push({ k: "Takeaway", x, e })); });
+    const dayNotes = Object.entries(S.dayNotes).filter(([k, v]) => { const [d, ar] = k.split("|"); return inW(d) && (!area || ar === area) && v.trim(); });
+    return { ws, we, entries, meetings, done, open, people, hi, dayNotes };
+  }
+  function weeklyUpdate(W) {
+    const lead = e => { const t = topicById(e.topic); return t ? t.name : e.kind === "meeting" ? (e.title || "Meeting") : ""; };
+    const first = s => String(s).split(/(?<=[.!?])\s+|\n/)[0].replace(/^[-*•]\s*/, "").trim().slice(0, 180);
+    const driving = [], caught = [], seen = new Set();
+    const push = (arr, label, e, text) => { const t = first(text); const k = t.toLowerCase(); if (!t || seen.has(k)) return; seen.add(k); const l = lead(e); arr.push({ b: label + (l ? " – " + l : ""), t }); };
+    W.hi.filter(h => h.k === "Decision").forEach(h => push(driving, "Driving", h.e, h.x));
+    W.meetings.forEach(e => push(driving, "Driving", e, [(e.people || []).length ? `Met ${e.people.join(", ")}.` : "", e.text ? first(e.text) : ""].filter(Boolean).join(" ") || (e.title || "Meeting")));
+    W.done.forEach(e => push(driving, "Done", e, e.text));
+    W.entries.filter(e => e.kind !== "todo" && ISSUE_RE.test(e.text)).forEach(e => push(caught, "Caught early", e, (e.text.split(/(?<=[.!?])\s+|\n/).find(s => ISSUE_RE.test(s)) || e.text)));
+    W.open.slice(0, 4).forEach(e => push(caught, "Next", e, e.text));
+    const items = [...driving.slice(0, 7), ...caught.slice(0, 5)];
+    const wk = W.ws.toLocaleDateString("en-IE", { day: "numeric", month: "long", year: "numeric" });
+    const rows = [["Tadhg", items], ["Conor", []], ["Anna", []]];
+    const html = `<p>Afternoon all,</p><p>Please find this week's update below.</p><p><b>Week starting:</b> ${esc(wk)}</p><p>[One line on squad momentum]</p>
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">${rows.map(([n, l]) => `<tr><td style="vertical-align:top;width:90px"><b>${n}</b></td><td><ul style="margin:0;padding-left:18px">${l.length ? l.map(i => `<li><b>${esc(i.b)}:</b> ${esc(i.t)}</li>`).join("") : "<li></li>"}</ul></td></tr>`).join("")}</table>`;
+    const txt = `Afternoon all,\n\nPlease find this week's update below.\nWeek starting: ${wk}\n[One line on squad momentum]\n\n` + rows.map(([n, l]) => `${n}\n` + (l.length ? l.map(i => `• ${i.b}: ${i.t}`).join("\n") : "• ")).join("\n\n");
+    return { html, txt, count: items.length };
+  }
+  const asCard = e => ({ id: e.id, type: "log", date: e.date, area: e.area, text: entryFullText(e), e });
+  function viewWeek() {
+    const off = ui.weekOff || 0, area = ui.weekArea ?? "work", W = weekData(off, area);
+    const range = `${W.ws.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${W.we.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+    const notes = W.entries.filter(e => e.kind !== "todo");
+    const days = []; for (let i = 0; i < 7; i++) days.push(addDays(W.ws, i));
+    const byDay = days.map(d => { const k = ymd(d); return { d, k, list: notes.filter(e => e.date === k), dn: W.dayNotes.filter(([kk]) => kk.startsWith(k)) }; }).filter(x => x.list.length || x.dn.length);
+    const head = `<div class="view-head"><div><div class="eyebrow">Week ${isoWeek(W.ws)} · ${area === "work" ? "Work" : area === "life" ? "Life" : "Everything"}</div><h1>${off === 0 ? "This week" : off === -1 ? "Last week" : esc(range)}</h1><p class="tagline-sm">${esc(range)}</p></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn small" data-wk="-1" aria-label="Previous week">←</button><button class="btn small" data-wk="0">This week</button><button class="btn small" data-wk="1" aria-label="Next week" ${off >= 0 ? "disabled" : ""}>→</button>
+      <div class="seg" role="group" aria-label="Area">${[["work", "Work"], ["life", "Life"], ["", "All"]].map(([k, l]) => `<button type="button" data-wk-area="${k}" aria-pressed="${area === k}">${l}</button>`).join("")}</div></div></div>`;
+    const U = weeklyUpdate(W);
+    return head + `
+      <section class="sheet" style="margin-bottom:16px"><div class="kpis">
+        <div class="kpi"><div class="eyebrow">Meetings</div><div class="v">${W.meetings.length}</div></div>
+        <div class="kpi"><div class="eyebrow">Notes</div><div class="v">${notes.length - W.meetings.length}</div></div>
+        <div class="kpi"><div class="eyebrow">Done</div><div class="v">${W.done.length}</div></div>
+        <div class="kpi"><div class="eyebrow">Still open</div><div class="v">${W.open.length}</div></div>
+      </div>
+      ${W.people.length ? `<div class="ask-egs">${W.people.slice(0, 12).map(p => `<button type="button" class="mention" data-who="${esc(p.name)}">@${esc(p.name)} · ${p.n}</button>`).join("")}</div>` : ""}</section>
+      ${area !== "life" ? `<section class="sheet" style="margin-bottom:16px"><h2>Weekly update <small>draft for the Monday email</small></h2>
+        <p style="margin:0 0 10px">Built from this week's meetings, decisions, finished to-dos and anything flagged as an issue. ${U.count ? `${U.count} bullet${U.count === 1 ? "" : "s"} ready for your row; Conor and Anna's rows are left blank.` : "Nothing logged yet this week."}</p>
+        <div class="row-actions"><button class="btn primary small" data-wk-copy ${U.count ? "" : "disabled"}>Copy for Outlook</button></div>
+        ${U.count ? `<details class="sub"><summary>Preview</summary><pre class="wk-pre">${esc(U.txt)}</pre></details>` : ""}</section>` : ""}
+      ${W.hi.length ? `<section class="sheet" style="margin-bottom:16px"><h2>Decisions &amp; takeaways</h2><ul class="rows">${W.hi.slice(0, 12).map(h => `<li><span class="pill ${h.k === "Decision" ? "today" : ""}">${h.k}</span><div class="row-main">${esc(h.x)}</div><button class="btn small" data-read="${esc(h.e.id)}">${esc(DOW[(parse(h.e.date).getDay() + 6) % 7])}</button></li>`).join("")}</ul></section>` : ""}
+      <section class="sheet" style="margin-bottom:16px"><h2>Day by day</h2>
+        ${byDay.length ? byDay.map(x => `<div class="wk-day"><div class="eyebrow">${esc(x.d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }))}</div>
+          <ul class="nlist">${x.list.map(e => noteCard(asCard(e))).join("")}${x.dn.map(([k, v]) => noteCard({ id: "day:" + k, type: "day", date: x.k, area: k.split("|")[1], text: v, k })).join("")}</ul></div>`).join("") : '<p class="empty">Nothing logged this week yet.</p>'}
+      </section>
+      <section class="sheet"><h2>Still open <small>${W.open.length}</small></h2>
+        ${W.open.length ? `<ul class="fu-list">${W.open.slice(0, 30).map(e => `<li><input type="checkbox" class="check" data-log-done="${e.id}" aria-label="Mark done: ${esc(e.text)}"><div class="row-main">${withMentions(esc(e.text), true)}<div class="row-meta"><span class="pill">${esc(relDay(e.date))}</span>${(e.people || []).map(p => `<span class="pill">@${esc(p)}</span>`).join("")}</div></div></li>`).join("")}</ul>` : '<p class="empty">Nothing open. Nice.</p>'}
+      </section>`;
+  }
+  async function copyWeekly() {
+    const U = weeklyUpdate(weekData(ui.weekOff || 0, ui.weekArea ?? "work"));
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([U.html], { type: "text/html" }), "text/plain": new Blob([U.txt], { type: "text/plain" }) })]);
+      else await navigator.clipboard.writeText(U.txt);
+      toast("Copied. Paste it into your email and tidy as needed");
+    } catch (err) { const d = document.querySelector(".wk-pre"); if (d) { d.closest("details").open = true; const r = document.createRange(); r.selectNodeContents(d); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast("Couldn't copy here. The text is selected below, copy it from there"); }
+  }
+  app.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-cap-meeting")) { capState.meeting = !capState.meeting; if (capState.meeting && !capState.area) capState.area = "work"; render(); document.getElementById(capState.meeting ? "cap-title" : "cap-text")?.focus(); }
+    else if (b.dataset.capWhoRm !== undefined) { capState.who.splice(+b.dataset.capWhoRm, 1); render(); document.getElementById("cap-who-in")?.focus(); }
+    else if (b.dataset.capWhoAdd) { addWho(b.dataset.capWhoAdd); render(); document.getElementById("cap-who-in")?.focus(); }
+    else if (b.dataset.wk) { ui.weekOff = b.dataset.wk === "0" ? 0 : Math.min(0, (ui.weekOff || 0) + +b.dataset.wk); render(); }
+    else if (b.dataset.wkArea !== undefined) { ui.weekArea = b.dataset.wkArea; render(); }
+    else if (b.hasAttribute("data-wk-copy")) copyWeekly();
+    else if (b.dataset.who) { const n = b.dataset.who; location.hash = "brain"; setTimeout(() => { const q = document.getElementById("ask-q"); if (q) q.value = n; runAsk(n, ""); }, 30); }
+  });
+  app.addEventListener("input", ev => { if (ev.target.id === "cap-title") capState.title = ev.target.value; });
+  app.addEventListener("keydown", ev => {
+    if (ev.target.id !== "cap-who-in") return;
+    const v = ev.target.value;
+    if ((ev.key === "Enter" || ev.key === ",") && v.trim()) { ev.preventDefault(); addWho(v); render(); document.getElementById("cap-who-in")?.focus(); }
+    else if (ev.key === "Enter") ev.preventDefault();
+    else if (ev.key === "Backspace" && !v && capState.who.length) { capState.who.pop(); render(); document.getElementById("cap-who-in")?.focus(); }
+  });
+  app.addEventListener("change", ev => { if (ev.target.id === "cap-who-in" && ev.target.value.trim()) { addWho(ev.target.value); render(); document.getElementById("cap-who-in")?.focus(); } });
+  app.addEventListener("keydown", ev => { if (ev.target.id === "cap-title" && ev.key === "Enter") { ev.preventDefault(); document.getElementById("cap-who-in")?.focus(); } });
   app.addEventListener("keydown", ev => { if (ev.target.id === "cap-text" && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ev.target.form.requestSubmit(); } });
 
 
