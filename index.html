@@ -839,6 +839,38 @@ html, body { overflow-x: clip; }
 .transcript p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .tr-t { font-size: 0.72rem; color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .mt-open { margin-left: 4px; padding: 1px 10px !important; min-height: 24px !important; font-size: 0.78rem !important; }
+
+/* calendar from the date card */
+button.daycard { font: inherit; cursor: pointer; display: block; transition: transform .15s ease, box-shadow .15s ease; }
+button.daycard .m, button.daycard .d, button.daycard .w { display: block; }
+button.daycard:hover { transform: translateY(-2px) rotate(-1deg); }
+button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { button.daycard:hover { transform: none; } }
+.cal-sheet { width: min(680px, 100%); max-height: 92vh; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cal-head h2 { font-size: 1.6rem; letter-spacing: -0.04em; }
+.cal-nav { display: flex; gap: 6px; align-items: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-dow { text-align: center; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; padding-bottom: 2px; }
+.cal-day { border: 1px solid var(--line); background: var(--sheet); border-radius: 10px; min-height: 52px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
+.cal-day:hover { border-color: var(--muted); }
+.cal-day.out { opacity: 0.4; }
+.cal-day.cal-sel { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cal-day.cal-sel .scribble::after { filter: invert(1); }
+.cal-n { font-family: var(--font-display); font-weight: 800; font-size: 1rem; letter-spacing: -0.03em; }
+.cal-dots { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; min-height: 6px; }
+.cd { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.cd-notes { background: var(--pop-green); } .cd-todos { background: var(--accent); } .cd-meetings { background: var(--tc-purple, #6b46c1); } .cd-events { background: var(--pop-yellow); } .cd-money { background: var(--pop-red); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.72rem; color: var(--muted); }
+.cal-legend .cd { margin-right: 4px; }
+.cal-dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.cal-dayhead h3 { font-size: 1.15rem; }
+.cal-tabs { align-self: flex-start; }
+.cal-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--field); color: var(--ink); font-size: 0.72rem; margin-left: 2px; }
+.cal-tabs button[aria-pressed="true"] .cal-count { background: var(--bg); color: var(--ink); }
+.cal-list li { align-items: flex-start; }
+.cal-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; margin-top: 2px; }
+@media (max-width: 720px) { .cal-day { min-height: 44px; } .cal-head h2 { font-size: 1.3rem; } }
 </style>
 
 <header class="top">
@@ -1587,12 +1619,12 @@ html, body { overflow-x: clip; }
   const TAGLINES = ["One day at a time.", "Small steps, every day.", "Make today count, gently.", "Little things, done well.", "Room to breathe today.", "Start where you are.", "Easy does it."];
   function dayCard(now) {
     const doy = dayOfYear(now), pop = POPS[doy % POPS.length];
-    return `<div class="daycard" aria-hidden="true">
-      <svg class="blob" viewBox="0 0 48 48"><path d="${blobPath(24, 24, 22, 7, 0.14)}" style="fill:var(${pop})"/></svg>
-      <div class="m">${esc(now.toLocaleDateString(undefined, { month: "long" }))}</div>
-      <div class="d">${now.getDate()}</div>
-      <div class="w">${esc(now.toLocaleDateString(undefined, { weekday: "long" }))}</div>
-    </div>`;
+    return `<button type="button" class="daycard" data-open-cal aria-label="Open the calendar (today is ${esc(fmtLong(now))})" title="Open the calendar">
+      <svg class="blob" viewBox="0 0 48 48" aria-hidden="true"><path d="${blobPath(24, 24, 22, 7, 0.14)}" style="fill:var(${pop})"/></svg>
+      <span class="m">${esc(now.toLocaleDateString(undefined, { month: "long" }))}</span>
+      <span class="d">${now.getDate()}</span>
+      <span class="w">${esc(now.toLocaleDateString(undefined, { weekday: "long" }))}</span>
+    </button>`;
   }
   function viewToday() {
     const now = new Date(), today = todayStr();
@@ -2165,6 +2197,83 @@ html, body { overflow-x: clip; }
     else if (b.hasAttribute("data-cap-tr-rm")) { capState.tr = null; capState.trName = ""; capState.trLines = 0; render(); }
     else if (b.dataset.trOpen) openTranscript(b.dataset.trOpen);
   });
+
+  // ---------- calendar: tap the date card for the month, then a day's notes, to-dos, meetings, events and money ----------
+  const calOverlay = document.createElement("div"); calOverlay.className = "quick cal-overlay"; calOverlay.hidden = true; document.body.appendChild(calOverlay);
+  const CAL_TABS = [["notes", "Notes"], ["todos", "To-dos"], ["meetings", "Meetings"], ["events", "Events"], ["money", "Money"]];
+  function dayData(k) {
+    const log = S.log.filter(e => e.date === k);
+    const dn = ["work", "life"].map(a => ({ a, t: S.dayNotes[k + "|" + a] })).filter(x => x.t && x.t.trim());
+    const tasks = S.tasks.filter(t => t.due === k);
+    let bills = []; try { bills = eventsBetween(k, k); } catch (err) {}
+    return {
+      notes: log.filter(e => e.kind !== "todo" && e.kind !== "meeting").sort((a, b) => (a.time || "").localeCompare(b.time || "")), dayNotes: dn,
+      todos: log.filter(e => e.kind === "todo"), tasks,
+      meetings: log.filter(e => e.kind === "meeting"),
+      events: S.events.filter(e => e.date === k).sort((a, b) => (a.time || "").localeCompare(b.time || "")),
+      tx: S.transactions.filter(t => t.date === k), bills,
+    };
+  }
+  const dayCounts = d => ({ notes: d.notes.length + d.dayNotes.length, todos: d.todos.length + d.tasks.length, meetings: d.meetings.length, events: d.events.length, money: d.tx.length + d.bills.length });
+  function openCal(day) { const k = day || todayStr(); ui.calDay = k; ui.calMonth = k.slice(0, 7); ui.calTab = null; renderCal(); calOverlay.hidden = false; document.body.classList.add("quick-open"); calOverlay.querySelector(".cal-sel")?.focus(); }
+  function closeCal() { calOverlay.hidden = true; calOverlay.innerHTML = ""; document.body.classList.remove("quick-open"); }
+  function renderCal() {
+    const [y, mo] = ui.calMonth.split("-").map(Number), first = new Date(y, mo - 1, 1), today = todayStr();
+    const cells = []; for (let d = startOfWeek(first); ; d = addDays(d, 1)) { if (d.getMonth() !== mo - 1 && d > first && d.getDay() === 1) break; cells.push(d); if (cells.length > 42) break; }
+    const sel = ui.calDay, data = dayData(sel), counts = dayCounts(data);
+    const tab = ui.calTab || (CAL_TABS.find(([k]) => counts[k]) || CAL_TABS[0])[0];
+    const grid = cells.map(d => {
+      const k = ymd(d), c = dayCounts(dayData(k)), out = d.getMonth() !== mo - 1;
+      const dots = CAL_TABS.filter(([t]) => c[t]).map(([t]) => `<i class="cd cd-${t}"></i>`).join("");
+      return `<button type="button" class="cal-day ${out ? "out" : ""} ${k === today ? "is-today" : ""} ${k === sel ? "cal-sel" : ""}" data-cal-day="${k}" aria-pressed="${k === sel}" aria-label="${esc(fmtLong(d))}"><span class="cal-n ${k === today ? "scribble" : ""}">${d.getDate()}</span><span class="cal-dots">${dots}</span></button>`;
+    }).join("");
+    const li = (inner) => `<li>${inner}</li>`;
+    const empty = { notes: "No notes this day.", todos: "No to-dos this day.", meetings: "No meetings this day.", events: "Nothing in the calendar this day.", money: "No spending or bills this day." };
+    let body = "";
+    if (tab === "notes") body = (data.notes.map(e => li(`<span class="time">${esc(e.time || "")}</span><div class="row-main">${entryHtml(e, { plain: true })}<div class="row-meta"><span class="pill ${e.area === "work" ? "chip-work" : "chip-life"}">${e.area === "work" ? "Work" : "Home"}</span></div></div>`)).join("")
+      + data.dayNotes.map(x => li(`<span class="time"></span><div class="row-main"><div class="eyebrow">${x.a === "work" ? "Work" : "Home"} · notes for the day</div><div class="cal-note">${esc(x.t)}</div></div>`)).join(""));
+    else if (tab === "todos") body = data.todos.map(e => li(`<input type="checkbox" class="check" data-cal-done="${e.id}" ${e.done ? "checked" : ""} aria-label="Done: ${esc(e.text)}"><div class="row-main ${e.done ? "done-txt" : ""}">${entryHtml(e, { plain: true })}${e.remindAt ? `<div class="muted" style="font-size:.78rem">Reminder ${esc(remindWhen(e.remindAt))}</div>` : ""}</div>`)).join("")
+      + data.tasks.map(t => li(`<input type="checkbox" class="check" data-cal-task="${t.id}" ${t.done ? "checked" : ""} aria-label="Done: ${esc(t.title)}"><div class="row-main ${t.done ? "done-txt" : ""}">${esc(t.title)}<div class="muted" style="font-size:.78rem">Task due this day</div></div>`)).join("");
+    else if (tab === "meetings") body = data.meetings.map(e => li(`<span class="time">${esc(e.time || "")}</span><div class="row-main">${meetHead(e)}${e.text ? `<div class="cal-note muted">${esc(e.text.length > 280 ? e.text.slice(0, 280) + "…" : e.text)}</div>` : ""}${e.transcript && transcriptById(e.transcript) ? `<button class="btn small" data-cal-tr="${e.transcript}" style="margin-top:6px">Transcript</button>` : ""}</div>`)).join("");
+    else if (tab === "events") body = data.events.map(e => li(`<span class="time">${esc(e.time || "All day")}</span><div class="row-main">${esc(e.title)}</div>`)).join("");
+    else if (tab === "money") body = data.tx.map(t => li(`<div class="row-main">${esc(t.desc)}<div class="muted" style="font-size:.78rem">${esc(t.category || "")}</div></div><span class="up-amt ${t.amount > 0 ? "in" : ""}">${t.amount > 0 ? "+" : "−"}${esc(money(Math.abs(t.amount)))}</span>`)).join("")
+      + data.bills.map(b => li(`<div class="row-main">${esc(b.name)}<div class="muted" style="font-size:.78rem">${b.amount > 0 ? "Income due" : "Bill due"}</div></div><span class="up-amt ${b.amount > 0 ? "in" : ""}">${b.amount > 0 ? "+" : "−"}${esc(money(Math.abs(b.amount)))}</span>`)).join("");
+    calOverlay.innerHTML = `<div class="quick-back" data-cal-close></div>
+      <div class="quick-sheet cal-sheet" role="dialog" aria-modal="true" aria-label="Calendar">
+        <div class="cal-head"><h2>${esc(first.toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</h2>
+          <div class="cal-nav"><button class="btn small" data-cal-month="-1" aria-label="Previous month">←</button><button class="btn small" data-cal-month="0">Today</button><button class="btn small" data-cal-month="1" aria-label="Next month">→</button><button class="icon-btn" data-cal-close aria-label="Close" style="font-size:1.3rem;line-height:1;margin-left:4px">✕</button></div></div>
+        <div class="cal-grid">${DOW.map(d => `<span class="cal-dow">${d}</span>`).join("")}${grid}</div>
+        <div class="cal-legend">${CAL_TABS.map(([t, l]) => `<span><i class="cd cd-${t}"></i>${l}</span>`).join("")}</div>
+        <div class="cal-dayhead"><h3>${esc(fmtLong(parse(sel)))}</h3><span class="muted">${sel === today ? "Today" : esc(relDay(sel))}</span></div>
+        <div class="seg chips cal-tabs" role="tablist" aria-label="What's on this day">${CAL_TABS.map(([k, l]) => `<button type="button" role="tab" data-cal-tab="${k}" aria-pressed="${tab === k}" aria-selected="${tab === k}">${l}${counts[k] ? ` <span class="cal-count">${counts[k]}</span>` : ""}</button>`).join("")}</div>
+        <ul class="rows cal-list" role="tabpanel">${body || `<li class="empty" style="border:0">${empty[tab]}</li>`}</ul>
+        <div class="row-actions" style="margin-top:10px"><button class="btn small primary" data-cal-add>+ Add a note for this day</button><button class="btn small" data-cal-log>Open this day in the log</button></div>
+      </div>`;
+  }
+  calOverlay.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-cal-close],button,input"); if (!el) return;
+    if (el.hasAttribute("data-cal-close")) { closeCal(); return; }
+    if (el.dataset.calDay) { ui.calDay = el.dataset.calDay; ui.calTab = null; if (ui.calDay.slice(0, 7) !== ui.calMonth) ui.calMonth = ui.calDay.slice(0, 7); renderCal(); calOverlay.querySelector(".cal-sel")?.focus(); }
+    else if (el.dataset.calMonth) {
+      const n = Number(el.dataset.calMonth);
+      if (!n) { ui.calDay = todayStr(); ui.calMonth = ui.calDay.slice(0, 7); }
+      else { const [y, m] = ui.calMonth.split("-").map(Number), d = new Date(y, m - 1 + n, 1); ui.calMonth = ymd(d).slice(0, 7); ui.calDay = ymd(d); }
+      ui.calTab = null; renderCal();
+    }
+    else if (el.dataset.calTab) { ui.calTab = el.dataset.calTab; renderCal(); }
+    else if (el.dataset.calDone) { const e = S.log.find(x => x.id === el.dataset.calDone); if (e) { e.done = el.checked; e.doneDate = el.checked ? todayStr() : null; commit(el.checked ? "Done" : null); renderCal(); } }
+    else if (el.dataset.calTask) { const t = S.tasks.find(x => x.id === el.dataset.calTask); if (t) { t.done = el.checked; commit(el.checked ? "Done" : null); renderCal(); } }
+    else if (el.dataset.calTr) { const id = el.dataset.calTr; closeCal(); openTranscript(id); }
+    else if (el.hasAttribute("data-cal-log")) { ui.logDate = ui.calDay; ui.logMode = "day"; ui.logQ = ""; closeCal(); if (location.hash !== "#log") location.hash = "log"; else render(); window.scrollTo(0, 0); }
+    else if (el.hasAttribute("data-cal-add")) { capState.date = ui.calDay; closeCal(); if (location.hash !== "#capture") location.hash = "capture"; else render(); setTimeout(() => document.getElementById("cap-text")?.focus(), 80); }
+  });
+  calOverlay.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") { closeCal(); return; }
+    const b = ev.target.closest && ev.target.closest("[data-cal-day]"); if (!b) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key]; if (!step) return;
+    ev.preventDefault(); ui.calDay = ymd(addDays(parse(ui.calDay), step)); ui.calMonth = ui.calDay.slice(0, 7); ui.calTab = null; renderCal(); calOverlay.querySelector(".cal-sel")?.focus();
+  });
+  document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-open-cal]")) openCal(); });
   // ---------- routines: things you do every so often ----------
   const EVERY_OPTS = [[0, "Learn from history"], [3, "Every 3 days"], [5, "Every 5 days"], [7, "Every week"], [10, "Every 10 days"], [14, "Every 2 weeks"], [21, "Every 3 weeks"], [30, "Every month"], [42, "Every 6 weeks"], [60, "Every 2 months"], [90, "Every 3 months"]];
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
