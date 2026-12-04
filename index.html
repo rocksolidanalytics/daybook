@@ -871,6 +871,20 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .cal-list li { align-items: flex-start; }
 .cal-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; margin-top: 2px; }
 @media (max-width: 720px) { .cal-day { min-height: 44px; } .cal-head h2 { font-size: 1.3rem; } }
+
+/* handwriting pad */
+.hw { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; padding: calc(8px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); gap: 8px; }
+.hw[hidden], .quick[hidden] { display: none !important; }
+.hw-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hw-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: center; }
+.hw-inks { display: flex; gap: 6px; }
+.hw-ink { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bg); background: var(--ink-c); box-shadow: 0 0 0 1.5px var(--line); padding: 0; cursor: pointer; }
+.hw-ink[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink); }
+.hw-page { flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+  background-color: #fffdf8; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, rgb(35 71 230 / 0.12) 39px, rgb(35 71 230 / 0.12) 40px); }
+.hw-page canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.hw-tip { margin: 0; font-size: 0.78rem; color: var(--muted); text-align: center; }
+@media (max-width: 720px) { .hw-tools { justify-content: flex-start; order: 3; flex-basis: 100%; } .hw-bar .btn.primary { margin-left: auto; } }
 </style>
 
 <header class="top">
@@ -2274,6 +2288,120 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     ev.preventDefault(); ui.calDay = ymd(addDays(parse(ui.calDay), step)); ui.calMonth = ui.calDay.slice(0, 7); ui.calTab = null; renderCal(); calOverlay.querySelector(".cal-sel")?.focus();
   });
   document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-open-cal]")) openCal(); });
+
+  // ---------- handwriting pad: write with an Apple Pencil (or finger), saved as a handwritten page ----------
+  const hwEl = document.createElement("div"); hwEl.className = "hw"; hwEl.hidden = true; document.body.appendChild(hwEl);
+  const HW_INKS = [["#121212", "Black"], ["#2347e6", "Blue"], ["#d9452a", "Red"], ["#1d7a45", "Green"]];
+  const hw = { strokes: [], redo: [], tool: "pen", ink: "#121212", size: 3, penSeen: false, drawing: null, armedClear: false };
+  let hwCanvas, hwCtx, hwW = 0, hwH = 0;
+  function hwOpen() {
+    if (!supa || !supaUser) { toast("Sign in to save handwritten notes"); return; }
+    Object.assign(hw, { strokes: [], redo: [], drawing: null, armedClear: false });
+    hwEl.innerHTML = `<div class="hw-bar" role="toolbar" aria-label="Handwriting tools">
+        <button type="button" class="btn small" data-hw-cancel>Cancel</button>
+        <div class="hw-tools">
+          <div class="seg" role="group" aria-label="Tool">${[["pen", "Pen"], ["marker", "Highlighter"], ["eraser", "Eraser"]].map(([k, l]) => `<button type="button" data-hw-tool="${k}" aria-pressed="${hw.tool === k}">${l}</button>`).join("")}</div>
+          <div class="hw-inks" role="group" aria-label="Ink colour">${HW_INKS.map(([c, l]) => `<button type="button" class="hw-ink" data-hw-ink="${c}" aria-label="${l}" aria-pressed="${hw.ink === c}" style="--ink-c:${c}"></button>`).join("")}</div>
+          <div class="seg" role="group" aria-label="Pen size">${[[2, "Fine"], [3, "Medium"], [5, "Bold"]].map(([v, l]) => `<button type="button" data-hw-size="${v}" aria-pressed="${hw.size === v}">${l}</button>`).join("")}</div>
+          <button type="button" class="btn small" data-hw-undo aria-label="Undo">Undo</button>
+          <button type="button" class="btn small" data-hw-redo aria-label="Redo">Redo</button>
+          <button type="button" class="btn small danger" data-hw-clear>Clear</button>
+        </div>
+        <button type="button" class="btn small primary" data-hw-done>Done</button>
+      </div>
+      <div class="hw-page"><canvas aria-label="Handwriting page. Write with your Pencil or finger."></canvas></div>
+      <p class="hw-tip">With an Apple Pencil, your palm is ignored once you start writing. To get typed text instead, write straight into any Daybook text box with your Pencil and iPad's Scribble turns it into text.</p>`;
+    hwEl.hidden = false; document.body.classList.add("quick-open");
+    hwCanvas = hwEl.querySelector("canvas"); hwCtx = hwCanvas.getContext("2d");
+    hwSize(); hwBind();
+  }
+  function hwClose() { hwEl.hidden = true; hwEl.innerHTML = ""; document.body.classList.remove("quick-open"); hwCanvas = null; }
+  function hwSize() {
+    if (!hwCanvas) return;
+    const box = hwCanvas.parentElement.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    hwW = Math.round(box.width); hwH = Math.round(box.height);
+    hwCanvas.width = hwW * dpr; hwCanvas.height = hwH * dpr; hwCanvas.style.width = hwW + "px"; hwCanvas.style.height = hwH + "px";
+    hwCtx.setTransform(dpr, 0, 0, dpr, 0, 0); hwRedraw();
+  }
+  function hwStroke(ctx, st) {
+    const pts = st.pts; if (!pts.length) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (st.tool === "marker") { ctx.globalAlpha = 0.35; ctx.strokeStyle = "#f4c21d"; }
+    else ctx.strokeStyle = st.ink;
+    if (pts.length === 1) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, st.w(pts[0]) / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      ctx.lineWidth = st.w(b); ctx.beginPath();
+      const prevMid = i > 1 ? { x: (pts[i - 2].x + a.x) / 2, y: (pts[i - 2].y + a.y) / 2 } : a;
+      ctx.moveTo(prevMid.x, prevMid.y); ctx.quadraticCurveTo(a.x, a.y, m.x, m.y); ctx.lineTo(m.x, m.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const widthFn = st => p => st.tool === "marker" ? st.size * 6 : st.size * (p.pen ? 0.55 + (p.p || 0.5) * 1.1 : 1);
+  function hwRedraw() { if (!hwCtx) return; hwCtx.clearRect(0, 0, hwW, hwH); hw.strokes.forEach(st => hwStroke(hwCtx, { ...st, w: widthFn(st) })); if (hw.drawing) hwStroke(hwCtx, { ...hw.drawing, w: widthFn(hw.drawing) }); }
+  function hwEraseAt(x, y) {
+    const r = 12, before = hw.strokes.length;
+    const segDist = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L)) : 0; return Math.hypot(a.x + t * dx - x, a.y + t * dy - y); };
+    hw.strokes = hw.strokes.filter(st => !st.pts.some((p, i) => (i ? segDist(st.pts[i - 1], p) : Math.hypot(p.x - x, p.y - y)) < r + st.size));
+    if (hw.strokes.length !== before) { hw.redo = []; hwRedraw(); }
+  }
+  function hwBind() {
+    const pos = ev => { const r = hwCanvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top, p: ev.pressure, pen: ev.pointerType === "pen" }; };
+    hwCanvas.addEventListener("pointerdown", ev => {
+      if (ev.pointerType === "pen") hw.penSeen = true;
+      if (hw.penSeen && ev.pointerType === "touch") return; // palm rejection once a Pencil has been used
+      ev.preventDefault(); try { hwCanvas.setPointerCapture(ev.pointerId); } catch (err) {}
+      if (hw.tool === "eraser") { const p = pos(ev); hwEraseAt(p.x, p.y); hw.drawing = { erasing: true, id: ev.pointerId }; return; }
+      hw.drawing = { id: ev.pointerId, tool: hw.tool, ink: hw.ink, size: hw.size, pts: [pos(ev)] }; hwRedraw();
+    });
+    hwCanvas.addEventListener("pointermove", ev => {
+      const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; ev.preventDefault();
+      let evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [ev];
+      if (d.erasing) { evs.forEach(e2 => { const p = pos(e2); hwEraseAt(p.x, p.y); }); return; }
+      evs.forEach(e2 => d.pts.push(pos(e2))); hwRedraw();
+    });
+    const end = ev => { const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; hw.drawing = null; if (!d.erasing && d.pts.length) { hw.strokes.push({ tool: d.tool, ink: d.ink, size: d.size, pts: d.pts }); hw.redo = []; } hwRedraw(); };
+    hwCanvas.addEventListener("pointerup", end); hwCanvas.addEventListener("pointercancel", end);
+    hwCanvas.addEventListener("touchstart", ev => ev.preventDefault(), { passive: false }); // stop iPad scroll/zoom while writing
+  }
+  function hwExport() {
+    if (!hw.strokes.length) return Promise.resolve(null);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    hw.strokes.forEach(st => st.pts.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }));
+    const pad = 28, x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad), w = Math.min(hwW, maxX + pad) - x0, h = Math.min(hwH, maxY + pad) - y0;
+    const scale = Math.min(2, 1600 / Math.max(w, 1)), c = document.createElement("canvas");
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fffdf8"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+    hw.strokes.forEach(st => hwStroke(ctx, { ...st, w: widthFn(st) }));
+    return new Promise(res => c.toBlob(b => res(b), "image/jpeg", 0.9));
+  }
+  hwEl.addEventListener("click", async ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (!b.hasAttribute("data-hw-clear")) hw.armedClear = false;
+    if (b.hasAttribute("data-hw-cancel")) { if (hw.strokes.length && !hw.armedCancel) { hw.armedCancel = true; b.textContent = "Discard page?"; setTimeout(() => { hw.armedCancel = false; if (b.isConnected) b.textContent = "Cancel"; }, 3000); return; } hw.armedCancel = false; hwClose(); }
+    else if (b.dataset.hwTool) { hw.tool = b.dataset.hwTool; hwEl.querySelectorAll("[data-hw-tool]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+    else if (b.dataset.hwInk) { hw.ink = b.dataset.hwInk; if (hw.tool !== "pen") { hw.tool = "pen"; hwEl.querySelectorAll("[data-hw-tool]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.hwTool === "pen"))); } hwEl.querySelectorAll("[data-hw-ink]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+    else if (b.dataset.hwSize) { hw.size = Number(b.dataset.hwSize); hwEl.querySelectorAll("[data-hw-size]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+    else if (b.hasAttribute("data-hw-undo")) { const st = hw.strokes.pop(); if (st) { hw.redo.push(st); hwRedraw(); } }
+    else if (b.hasAttribute("data-hw-redo")) { const st = hw.redo.pop(); if (st) { hw.strokes.push(st); hwRedraw(); } }
+    else if (b.hasAttribute("data-hw-clear")) { if (!hw.armedClear) { hw.armedClear = true; b.textContent = "Tap again to clear"; return; } hw.armedClear = false; b.textContent = "Clear"; hw.redo = [...hw.strokes].reverse(); hw.strokes = []; hwRedraw(); }
+    else if (b.hasAttribute("data-hw-done")) {
+      if (!hw.strokes.length) { toast("Write something first, or tap Cancel"); return; }
+      if (capState.imgs.length >= 4) { toast("A note can hold 4 images. Save this note first"); return; }
+      b.disabled = true; b.textContent = "Saving…";
+      const blob = await hwExport();
+      if (!blob) { b.disabled = false; b.textContent = "Done"; toast("Couldn't save the page"); return; }
+      capState.imgs.push({ blob, url: URL.createObjectURL(blob) }); capState.hw = true;
+      hwClose(); if (location.hash !== "#capture") location.hash = "capture"; else render();
+      toast("Page added. Add a title or #topic if you like, then Save");
+      setTimeout(() => document.getElementById("cap-text")?.focus({ preventScroll: true }), 80);
+    }
+  });
+  document.addEventListener("keydown", ev => { if (hwCanvas && (ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); hwEl.querySelector(ev.shiftKey ? "[data-hw-redo]" : "[data-hw-undo]")?.click(); } if (hwCanvas && ev.key === "Escape") hwEl.querySelector("[data-hw-cancel]")?.click(); });
+  window.addEventListener("resize", () => { if (hwCanvas) hwSize(); });
+  document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-hw-open]")) hwOpen(); });
   // ---------- routines: things you do every so often ----------
   const EVERY_OPTS = [[0, "Learn from history"], [3, "Every 3 days"], [5, "Every 5 days"], [7, "Every week"], [10, "Every 10 days"], [14, "Every 2 weeks"], [21, "Every 3 weeks"], [30, "Every month"], [42, "Every 6 weeks"], [60, "Every 2 months"], [90, "Every 3 months"]];
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
@@ -3294,7 +3422,7 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     if (imgs.length) { paths = await uploadImages(id, imgs); if (!paths) return null; }
     let remindAt = null;
     if (d.remind) remindAt = (d.remind.tomorrow ? ymd(addDays(parse(date), 1)) : date) + "T" + d.remind.time;
-    const e = { id, date, area: d.area, time: date === todayStr() ? nowTime() : "", text: mt ? raw : (d.text || "Screenshot"), kind: mt ? "meeting" : d.kind, done: false, source: o.source || "capture", ...(mt ? { title: (mt.title || "Meeting").slice(0, 120) } : {}),
+    const e = { id, date, area: d.area, time: date === todayStr() ? nowTime() : "", text: mt ? raw : (d.text || (o.handwritten ? "Handwritten note" : "Screenshot")), kind: mt ? "meeting" : d.kind, done: false, source: o.source || "capture", ...(mt ? { title: (mt.title || "Meeting").slice(0, 120) } : {}),
       ...(d.auto ? { autoArea: true } : {}), ...(d.topic ? { topic: d.topic } : {}), ...(d.people.length ? { people: d.people } : {}), ...(paths.length ? { images: paths } : {}), ...(remindAt ? { remindAt } : {}) };
     S.log.push(e); S.settings.lastCapArea = d.area;
     if (mt && mt.transcript) { const tr = buildTranscript(mt.transcript, e); if (tr) { S.transcripts.push(tr); e.transcript = tr.id; } }
@@ -3555,6 +3683,7 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
             <div class="seg" role="group" aria-label="Work or life">${[["", "Auto"], ["work", "Work"], ["life", "Life"]].map(([k, l]) => `<button type="button" data-cap-area="${k}" aria-pressed="${capState.area === k}">${l}</button>`).join("")}</div>
             <button type="button" class="btn small ${capState.meeting ? "on" : ""}" data-cap-meeting aria-pressed="${capState.meeting}">Meeting</button>
             <label class="btn small cap-attach">Screenshot<input type="file" accept="image/*" id="cap-file" multiple hidden></label>
+            <button type="button" class="btn small" data-hw-open>Handwrite</button>
             <button class="btn primary" type="submit">Save</button>
           </div>
           <p class="muted cap-hint">Nothing to pick. Daybook works out Work or Life, who it's about and the project. Start with “todo” or “remind me… at 3pm” for a to-do. Paste or drop screenshots straight in.</p>
@@ -3670,8 +3799,8 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
       btn.disabled = true; btn.textContent = "Saving…";
       const t = document.getElementById("cap-text");
       const wi = document.getElementById("cap-who-in"); if (wi && wi.value.trim()) addWho(wi.value);
-      const ok = await captureSave({ text: t ? t.value : capDraft, date: capState.date || todayStr(), area: capState.area || null, images: capState.imgs, meeting: capState.meeting ? { title: capState.title.trim(), who: [...capState.who], transcript: capState.tr } : null,
-        before: () => { setDraft(""); capState.imgs.forEach(i => URL.revokeObjectURL(i.url)); capState.imgs = []; capState.date = null; capState.meeting = false; capState.title = ""; capState.who = []; capState.tr = null; capState.trName = ""; capState.trLines = 0; capState.trPaste = false; } });
+      const ok = await captureSave({ text: t ? t.value : capDraft, date: capState.date || todayStr(), area: capState.area || null, images: capState.imgs, handwritten: !!capState.hw, meeting: capState.meeting ? { title: capState.title.trim(), who: [...capState.who], transcript: capState.tr } : null,
+        before: () => { setDraft(""); capState.imgs.forEach(i => URL.revokeObjectURL(i.url)); capState.imgs = []; capState.hw = false; capState.date = null; capState.meeting = false; capState.title = ""; capState.who = []; capState.tr = null; capState.trName = ""; capState.trLines = 0; capState.trPaste = false; } });
       if (!ok) { btn.disabled = false; btn.textContent = "Save"; return; }
       document.getElementById("cap-text")?.focus();
     } else if (f.dataset.form === "ask") { ev.preventDefault(); document.activeElement?.blur?.(); runAsk(f.elements.q.value, ui.brainArea || ""); }
