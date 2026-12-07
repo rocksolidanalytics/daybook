@@ -882,7 +882,9 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .hw-ink[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink); }
 .hw-page { flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
   background-color: #fffdf8; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, rgb(35 71 230 / 0.12) 39px, rgb(35 71 230 / 0.12) 40px); }
-.hw-page canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.hw-page { position: relative; }
+.hw-page canvas { position: absolute; inset: 0; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.hw-page .hw-base { pointer-events: none; }
 .hw-tip { margin: 0; font-size: 0.78rem; color: var(--muted); text-align: center; }
 @media (max-width: 720px) { .hw-tools { justify-content: flex-start; order: 3; flex-basis: 100%; } .hw-bar .btn.primary { margin-left: auto; } }
 </style>
@@ -2293,7 +2295,7 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
   const hwEl = document.createElement("div"); hwEl.className = "hw"; hwEl.hidden = true; document.body.appendChild(hwEl);
   const HW_INKS = [["#121212", "Black"], ["#2347e6", "Blue"], ["#d9452a", "Red"], ["#1d7a45", "Green"]];
   const hw = { strokes: [], redo: [], tool: "pen", ink: "#121212", size: 3, penSeen: false, drawing: null, armedClear: false };
-  let hwCanvas, hwCtx, hwW = 0, hwH = 0;
+  let hwCanvas, hwCtx, hwBase, hwBaseCtx, hwW = 0, hwH = 0, hwRaf = 0; // hwCanvas/hwCtx = live layer (current stroke); hwBase = finished strokes
   function hwOpen() {
     if (!supa || !supaUser) { toast("Sign in to save handwritten notes"); return; }
     Object.assign(hw, { strokes: [], redo: [], drawing: null, armedClear: false });
@@ -2309,28 +2311,30 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
         </div>
         <button type="button" class="btn small primary" data-hw-done>Done</button>
       </div>
-      <div class="hw-page"><canvas aria-label="Handwriting page. Write with your Pencil or finger."></canvas></div>
+      <div class="hw-page"><canvas class="hw-base" aria-hidden="true"></canvas><canvas class="hw-live" aria-label="Handwriting page. Write with your Pencil or finger."></canvas></div>
       <p class="hw-tip">With an Apple Pencil, your palm is ignored once you start writing. To get typed text instead, write straight into any Daybook text box with your Pencil and iPad's Scribble turns it into text.</p>`;
     hwEl.hidden = false; document.body.classList.add("quick-open");
-    hwCanvas = hwEl.querySelector("canvas"); hwCtx = hwCanvas.getContext("2d");
+    const ctx2d = c => { try { return c.getContext("2d", { desynchronized: true }) || c.getContext("2d"); } catch (err) { return c.getContext("2d"); } };
+    hwBase = hwEl.querySelector(".hw-base"); hwBaseCtx = ctx2d(hwBase);
+    hwCanvas = hwEl.querySelector(".hw-live"); hwCtx = ctx2d(hwCanvas);
     hwSize(); hwBind();
   }
-  function hwClose() { hwEl.hidden = true; hwEl.innerHTML = ""; document.body.classList.remove("quick-open"); hwCanvas = null; }
+  function hwClose() { cancelAnimationFrame(hwRaf); hwRaf = 0; hwEl.hidden = true; hwEl.innerHTML = ""; document.body.classList.remove("quick-open"); hwCanvas = hwBase = hwCtx = hwBaseCtx = null; }
   function hwSize() {
     if (!hwCanvas) return;
     const box = hwCanvas.parentElement.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
     hwW = Math.round(box.width); hwH = Math.round(box.height);
-    hwCanvas.width = hwW * dpr; hwCanvas.height = hwH * dpr; hwCanvas.style.width = hwW + "px"; hwCanvas.style.height = hwH + "px";
-    hwCtx.setTransform(dpr, 0, 0, dpr, 0, 0); hwRedraw();
+    [[hwBase, hwBaseCtx], [hwCanvas, hwCtx]].forEach(([c, x]) => { c.width = hwW * dpr; c.height = hwH * dpr; c.style.width = hwW + "px"; c.style.height = hwH + "px"; x.setTransform(dpr, 0, 0, dpr, 0, 0); });
+    hwRedraw();
   }
-  function hwStroke(ctx, st) {
+  function hwStroke(ctx, st, from) {
     const pts = st.pts; if (!pts.length) return;
     ctx.save();
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (st.tool === "marker") { ctx.globalAlpha = 0.35; ctx.strokeStyle = "#f4c21d"; }
     else ctx.strokeStyle = st.ink;
-    if (pts.length === 1) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, st.w(pts[0]) / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
-    for (let i = 1; i < pts.length; i++) {
+    if (pts.length === 1 || !from) { if (pts.length === 1 || from === 0) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, st.w(pts[0]) / 2, 0, Math.PI * 2); ctx.fill(); } if (pts.length === 1) { ctx.restore(); return; } }
+    for (let i = Math.max(1, from || 1); i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i], m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       ctx.lineWidth = st.w(b); ctx.beginPath();
       const prevMid = i > 1 ? { x: (pts[i - 2].x + a.x) / 2, y: (pts[i - 2].y + a.y) / 2 } : a;
@@ -2339,7 +2343,28 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     ctx.restore();
   }
   const widthFn = st => p => st.tool === "marker" ? st.size * 6 : st.size * (p.pen ? 0.55 + (p.p || 0.5) * 1.1 : 1);
-  function hwRedraw() { if (!hwCtx) return; hwCtx.clearRect(0, 0, hwW, hwH); hw.strokes.forEach(st => hwStroke(hwCtx, { ...st, w: widthFn(st) })); if (hw.drawing) hwStroke(hwCtx, { ...hw.drawing, w: widthFn(hw.drawing) }); }
+  // full redraw: only after undo, redo, erase, clear or a resize - never while writing
+  function hwRedraw() {
+    if (!hwBaseCtx) return;
+    hwBaseCtx.clearRect(0, 0, hwW, hwH); hw.strokes.forEach(st => hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }));
+    hwCtx.clearRect(0, 0, hwW, hwH);
+    const d = hw.drawing; if (d && !d.erasing) { hwStroke(hwCtx, { ...d, w: widthFn(d) }); d.drawnTo = d.pts.length - 1; }
+  }
+  // while writing: add only the new part of the current stroke, once per screen refresh
+  function hwLiveFrame() {
+    hwRaf = 0; const d = hw.drawing; if (!d || d.erasing || !hwCtx) return;
+    const st = { ...d, w: widthFn(d) };
+    if (d.tool === "marker") { hwCtx.clearRect(0, 0, hwW, hwH); hwStroke(hwCtx, st); } // see-through ink must be drawn in one pass
+    else if (d.drawnTo == null) hwStroke(hwCtx, st, 0);
+    else if (d.pts.length - 1 > d.drawnTo) hwStroke(hwCtx, st, d.drawnTo + 1);
+    d.drawnTo = d.pts.length - 1;
+  }
+  const hwQueue = () => { if (!hwRaf) hwRaf = requestAnimationFrame(hwLiveFrame); };
+  function hwCommit(d) {
+    if (hwRaf) { cancelAnimationFrame(hwRaf); hwRaf = 0; }
+    hwCtx.clearRect(0, 0, hwW, hwH);
+    if (!d.erasing && d.pts.length) { const st = { tool: d.tool, ink: d.ink, size: d.size, pts: d.pts }; hw.strokes.push(st); hw.redo = []; hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }); }
+  }
   function hwEraseAt(x, y) {
     const r = 12, before = hw.strokes.length;
     const segDist = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L)) : 0; return Math.hypot(a.x + t * dx - x, a.y + t * dy - y); };
@@ -2353,15 +2378,15 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
       if (hw.penSeen && ev.pointerType === "touch") return; // palm rejection once a Pencil has been used
       ev.preventDefault(); try { hwCanvas.setPointerCapture(ev.pointerId); } catch (err) {}
       if (hw.tool === "eraser") { const p = pos(ev); hwEraseAt(p.x, p.y); hw.drawing = { erasing: true, id: ev.pointerId }; return; }
-      hw.drawing = { id: ev.pointerId, tool: hw.tool, ink: hw.ink, size: hw.size, pts: [pos(ev)] }; hwRedraw();
+      hw.drawing = { id: ev.pointerId, tool: hw.tool, ink: hw.ink, size: hw.size, pts: [pos(ev)], drawnTo: null }; hwQueue();
     });
     hwCanvas.addEventListener("pointermove", ev => {
       const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; ev.preventDefault();
       let evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [ev];
       if (d.erasing) { evs.forEach(e2 => { const p = pos(e2); hwEraseAt(p.x, p.y); }); return; }
-      evs.forEach(e2 => d.pts.push(pos(e2))); hwRedraw();
+      evs.forEach(e2 => d.pts.push(pos(e2))); hwQueue();
     });
-    const end = ev => { const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; hw.drawing = null; if (!d.erasing && d.pts.length) { hw.strokes.push({ tool: d.tool, ink: d.ink, size: d.size, pts: d.pts }); hw.redo = []; } hwRedraw(); };
+    const end = ev => { const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; hw.drawing = null; hwCommit(d); };
     hwCanvas.addEventListener("pointerup", end); hwCanvas.addEventListener("pointercancel", end);
     hwCanvas.addEventListener("touchstart", ev => ev.preventDefault(), { passive: false }); // stop iPad scroll/zoom while writing
   }
