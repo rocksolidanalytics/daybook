@@ -887,6 +887,9 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .hw-page .hw-base { pointer-events: none; }
 .hw-tip { margin: 0; font-size: 0.78rem; color: var(--muted); text-align: center; }
 @media (max-width: 720px) { .hw-tools { justify-content: flex-start; order: 3; flex-basis: 100%; } .hw-bar .btn.primary { margin-left: auto; } }
+
+.hw-bar-y { position: absolute; top: 8px; bottom: 8px; right: 4px; width: 5px; border-radius: 999px; background: rgb(0 0 0 / 0.06); pointer-events: none; }
+.hw-bar-y i { position: absolute; left: 0; right: 0; border-radius: 999px; background: rgb(0 0 0 / 0.28); }
 </style>
 
 <header class="top">
@@ -2294,11 +2297,11 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
   // ---------- handwriting pad: write with an Apple Pencil (or finger), saved as a handwritten page ----------
   const hwEl = document.createElement("div"); hwEl.className = "hw"; hwEl.hidden = true; document.body.appendChild(hwEl);
   const HW_INKS = [["#121212", "Black"], ["#2347e6", "Blue"], ["#d9452a", "Red"], ["#1d7a45", "Green"]];
-  const hw = { strokes: [], redo: [], tool: "pen", ink: "#121212", size: 3, penSeen: false, drawing: null, armedClear: false };
+  const hw = { strokes: [], redo: [], tool: "pen", ink: "#121212", size: 3, penSeen: false, drawing: null, armedClear: false, scroll: 0, touches: new Map(), scrolling: null, vel: 0, lastPen: 0, inertia: 0 };
   let hwCanvas, hwCtx, hwBase, hwBaseCtx, hwW = 0, hwH = 0, hwRaf = 0; // hwCanvas/hwCtx = live layer (current stroke); hwBase = finished strokes
   function hwOpen() {
     if (!supa || !supaUser) { toast("Sign in to save handwritten notes"); return; }
-    Object.assign(hw, { strokes: [], redo: [], drawing: null, armedClear: false });
+    Object.assign(hw, { strokes: [], redo: [], drawing: null, armedClear: false, scroll: 0, touches: new Map(), scrolling: null, vel: 0 });
     hwEl.innerHTML = `<div class="hw-bar" role="toolbar" aria-label="Handwriting tools">
         <button type="button" class="btn small" data-hw-cancel>Cancel</button>
         <div class="hw-tools">
@@ -2311,8 +2314,8 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
         </div>
         <button type="button" class="btn small primary" data-hw-done>Done</button>
       </div>
-      <div class="hw-page"><canvas class="hw-base" aria-hidden="true"></canvas><canvas class="hw-live" aria-label="Handwriting page. Write with your Pencil or finger."></canvas></div>
-      <p class="hw-tip">With an Apple Pencil, your palm is ignored once you start writing. To get typed text instead, write straight into any Daybook text box with your Pencil and iPad's Scribble turns it into text.</p>`;
+      <div class="hw-page"><canvas class="hw-base" aria-hidden="true"></canvas><canvas class="hw-live" aria-label="Handwriting page. Write with your Pencil or finger. Scroll to continue down the page."></canvas><div class="hw-bar-y" aria-hidden="true"><i></i></div></div>
+      <p class="hw-tip">The page keeps going: scroll with one finger and write with your Pencil (before you use a Pencil, scroll with two fingers). Your palm is ignored while you write. For typed text, write with your Pencil straight into any Daybook text box and Scribble turns it into text.</p>`;
     hwEl.hidden = false; document.body.classList.add("quick-open");
     const ctx2d = c => { try { return c.getContext("2d", { desynchronized: true }) || c.getContext("2d"); } catch (err) { return c.getContext("2d"); } };
     hwBase = hwEl.querySelector(".hw-base"); hwBaseCtx = ctx2d(hwBase);
@@ -2343,27 +2346,59 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     ctx.restore();
   }
   const widthFn = st => p => st.tool === "marker" ? st.size * 6 : st.size * (p.pen ? 0.55 + (p.p || 0.5) * 1.1 : 1);
-  // full redraw: only after undo, redo, erase, clear or a resize - never while writing
+  // the page scrolls endlessly downwards; strokes are stored in page coordinates
+  const hwBounds = st => { if (st.y0 == null) { let a = Infinity, b = -Infinity; st.pts.forEach(p => { if (p.y < a) a = p.y; if (p.y > b) b = p.y; }); st.y0 = a; st.y1 = b; } return st; };
+  const hwBottom = () => hw.strokes.reduce((m, st) => Math.max(m, hwBounds(st).y1), 0);
+  const hwMaxScroll = () => Math.max(0, hwBottom() + hwH * 0.5 - hwH);
+  const withScroll = (ctx, fn) => { ctx.save(); ctx.translate(0, -hw.scroll); fn(); ctx.restore(); };
+  function hwChrome() {
+    const page = hwEl.querySelector(".hw-page"); if (!page) return;
+    page.style.backgroundPositionY = `${-(hw.scroll % 40)}px`;
+    const max = hwMaxScroll(), bar = page.querySelector(".hw-bar-y"), th = bar && bar.firstElementChild;
+    if (bar) { bar.hidden = max <= 0; if (th && max > 0) { const total = max + hwH; th.style.height = `${Math.max(8, hwH / total * 100)}%`; th.style.top = `${hw.scroll / total * 100}%`; } }
+  }
+  function hwScrollTo(y) {
+    const next = Math.max(0, Math.floor(Math.min(hwMaxScroll(), y)));
+    const dy = next - hw.scroll; if (!dy) return false;
+    hw.scroll = next;
+    if (Math.abs(dy) >= hwH * 0.8 || !hwBaseCtx) { hwRedraw(); return true; }
+    // shift what's already drawn, then draw only the strip that scrolled into view
+    const dpr = hwBase.width / Math.max(1, hwW);
+    hwBaseCtx.save(); hwBaseCtx.setTransform(1, 0, 0, 1, 0, 0); hwBaseCtx.globalCompositeOperation = "copy"; hwBaseCtx.drawImage(hwBase, 0, -dy * dpr); hwBaseCtx.restore();
+    const bandTop = dy > 0 ? hwH - dy : 0, bandH = Math.abs(dy);
+    hwBaseCtx.save(); hwBaseCtx.beginPath(); hwBaseCtx.rect(0, bandTop - 1, hwW, bandH + 2); hwBaseCtx.clip();
+    const top = hw.scroll + bandTop - 40, bottom = hw.scroll + bandTop + bandH + 40;
+    withScroll(hwBaseCtx, () => hw.strokes.forEach(st => { hwBounds(st); if (st.y1 + st.size * 6 >= top && st.y0 - st.size * 6 <= bottom) hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }); }));
+    hwBaseCtx.restore();
+    const d = hw.drawing; if (d && !d.erasing) { hwCtx.clearRect(0, 0, hwW, hwH); withScroll(hwCtx, () => hwStroke(hwCtx, { ...d, w: widthFn(d) })); d.drawnTo = d.pts.length - 1; }
+    hwChrome(); return true;
+  }
+  // full redraw of what's on screen: after scrolling, undo, redo, erase, clear or a resize - never per Pencil movement
   function hwRedraw() {
     if (!hwBaseCtx) return;
-    hwBaseCtx.clearRect(0, 0, hwW, hwH); hw.strokes.forEach(st => hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }));
+    if (hw.scroll > hwMaxScroll()) hw.scroll = Math.max(0, Math.floor(hwMaxScroll()));
+    const top = hw.scroll - 40, bottom = hw.scroll + hwH + 40;
+    hwBaseCtx.clearRect(0, 0, hwW, hwH);
+    withScroll(hwBaseCtx, () => hw.strokes.forEach(st => { hwBounds(st); if (st.y1 + st.size * 6 >= top && st.y0 - st.size * 6 <= bottom) hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }); }));
     hwCtx.clearRect(0, 0, hwW, hwH);
-    const d = hw.drawing; if (d && !d.erasing) { hwStroke(hwCtx, { ...d, w: widthFn(d) }); d.drawnTo = d.pts.length - 1; }
+    const d = hw.drawing; if (d && !d.erasing) { withScroll(hwCtx, () => hwStroke(hwCtx, { ...d, w: widthFn(d) })); d.drawnTo = d.pts.length - 1; }
+    hwChrome();
   }
   // while writing: add only the new part of the current stroke, once per screen refresh
   function hwLiveFrame() {
     hwRaf = 0; const d = hw.drawing; if (!d || d.erasing || !hwCtx) return;
     const st = { ...d, w: widthFn(d) };
-    if (d.tool === "marker") { hwCtx.clearRect(0, 0, hwW, hwH); hwStroke(hwCtx, st); } // see-through ink must be drawn in one pass
-    else if (d.drawnTo == null) hwStroke(hwCtx, st, 0);
-    else if (d.pts.length - 1 > d.drawnTo) hwStroke(hwCtx, st, d.drawnTo + 1);
+    if (d.tool === "marker") { hwCtx.clearRect(0, 0, hwW, hwH); withScroll(hwCtx, () => hwStroke(hwCtx, st)); } // see-through ink must be drawn in one pass
+    else if (d.drawnTo == null) withScroll(hwCtx, () => hwStroke(hwCtx, st, 0));
+    else if (d.pts.length - 1 > d.drawnTo) withScroll(hwCtx, () => hwStroke(hwCtx, st, d.drawnTo + 1));
     d.drawnTo = d.pts.length - 1;
   }
   const hwQueue = () => { if (!hwRaf) hwRaf = requestAnimationFrame(hwLiveFrame); };
   function hwCommit(d) {
     if (hwRaf) { cancelAnimationFrame(hwRaf); hwRaf = 0; }
     hwCtx.clearRect(0, 0, hwW, hwH);
-    if (!d.erasing && d.pts.length) { const st = { tool: d.tool, ink: d.ink, size: d.size, pts: d.pts }; hw.strokes.push(st); hw.redo = []; hwStroke(hwBaseCtx, { ...st, w: widthFn(st) }); }
+    if (!d.erasing && d.pts.length) { const st = hwBounds({ tool: d.tool, ink: d.ink, size: d.size, pts: d.pts }); hw.strokes.push(st); hw.redo = []; withScroll(hwBaseCtx, () => hwStroke(hwBaseCtx, { ...st, w: widthFn(st) })); }
+    hwChrome();
   }
   function hwEraseAt(x, y) {
     const r = 12, before = hw.strokes.length;
@@ -2372,35 +2407,77 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     if (hw.strokes.length !== before) { hw.redo = []; hwRedraw(); }
   }
   function hwBind() {
-    const pos = ev => { const r = hwCanvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top, p: ev.pressure, pen: ev.pointerType === "pen" }; };
+    const pos = ev => { const r = hwCanvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top + hw.scroll, p: ev.pressure, pen: ev.pointerType === "pen" }; };
+    const avgY = () => { let t = 0; hw.touches.forEach(y => { t += y; }); return t / Math.max(1, hw.touches.size); };
+    const isPalm = ev => (ev.width > 44 || ev.height > 44) || (hw.drawing && hw.drawing.pen) || performance.now() - hw.lastPen < 350;
+    const startInertia = () => {
+      cancelAnimationFrame(hw.inertia);
+      const step = () => { hw.vel *= 0.94; if (Math.abs(hw.vel) < 0.3 || !hwScrollTo(hw.scroll + hw.vel)) { hw.vel = 0; return; } hw.inertia = requestAnimationFrame(step); };
+      if (Math.abs(hw.vel) > 1) hw.inertia = requestAnimationFrame(step);
+    };
     hwCanvas.addEventListener("pointerdown", ev => {
-      if (ev.pointerType === "pen") hw.penSeen = true;
-      if (hw.penSeen && ev.pointerType === "touch") return; // palm rejection once a Pencil has been used
+      if (ev.pointerType === "pen") { hw.penSeen = true; hw.lastPen = performance.now(); }
+      if (ev.pointerType === "touch") {
+        cancelAnimationFrame(hw.inertia); hw.vel = 0;
+        if (hw.penSeen && isPalm(ev)) return; // a resting palm neither writes nor scrolls
+        hw.touches.set(ev.pointerId, ev.clientY);
+        if (hw.penSeen || hw.touches.size >= 2) {
+          // finger scroll (one finger once a Pencil has been used, otherwise two); drop a finger stroke that just started
+          if (hw.drawing && !hw.drawing.pen && hw.drawing.pts) { hw.drawing = null; hwCtx.clearRect(0, 0, hwW, hwH); }
+          hw.scrolling = { y: avgY(), t: performance.now() }; ev.preventDefault(); try { hwCanvas.setPointerCapture(ev.pointerId); } catch (err) {}
+          return;
+        }
+      }
       ev.preventDefault(); try { hwCanvas.setPointerCapture(ev.pointerId); } catch (err) {}
       if (hw.tool === "eraser") { const p = pos(ev); hwEraseAt(p.x, p.y); hw.drawing = { erasing: true, id: ev.pointerId }; return; }
-      hw.drawing = { id: ev.pointerId, tool: hw.tool, ink: hw.ink, size: hw.size, pts: [pos(ev)], drawnTo: null }; hwQueue();
+      hw.drawing = { id: ev.pointerId, tool: hw.tool, ink: hw.ink, size: hw.size, pts: [pos(ev)], drawnTo: null, pen: ev.pointerType === "pen" }; hwQueue();
     });
     hwCanvas.addEventListener("pointermove", ev => {
+      if (ev.pointerType === "touch" && hw.scrolling && hw.touches.has(ev.pointerId)) {
+        ev.preventDefault(); hw.touches.set(ev.pointerId, ev.clientY);
+        const y = avgY(), now = performance.now(), dy = hw.scrolling.y - y;
+        hw.vel = dy / Math.max(8, now - hw.scrolling.t) * 16; hw.scrolling = { y, t: now };
+        hwScrollTo(hw.scroll + dy); return;
+      }
+      if (ev.pointerType === "pen") hw.lastPen = performance.now();
       const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; ev.preventDefault();
       let evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [ev];
       if (d.erasing) { evs.forEach(e2 => { const p = pos(e2); hwEraseAt(p.x, p.y); }); return; }
       evs.forEach(e2 => d.pts.push(pos(e2))); hwQueue();
     });
-    const end = ev => { const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; hw.drawing = null; hwCommit(d); };
+    const end = ev => {
+      if (ev.pointerType === "pen") hw.lastPen = performance.now();
+      if (hw.touches.has(ev.pointerId)) { hw.touches.delete(ev.pointerId); if (hw.scrolling) { if (hw.touches.size) hw.scrolling = { y: avgY(), t: performance.now() }; else { hw.scrolling = null; startInertia(); } } }
+      const d = hw.drawing; if (!d || d.id !== ev.pointerId) return; hw.drawing = null; hwCommit(d);
+    };
+    hwCanvas.addEventListener("wheel", ev => { ev.preventDefault(); cancelAnimationFrame(hw.inertia); hwScrollTo(hw.scroll + (ev.deltaMode === 1 ? ev.deltaY * 32 : ev.deltaY)); }, { passive: false });
     hwCanvas.addEventListener("pointerup", end); hwCanvas.addEventListener("pointercancel", end);
     hwCanvas.addEventListener("touchstart", ev => ev.preventDefault(), { passive: false }); // stop iPad scroll/zoom while writing
   }
-  function hwExport() {
-    if (!hw.strokes.length) return Promise.resolve(null);
+  async function hwExport(slots) {
+    if (!hw.strokes.length) return [];
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     hw.strokes.forEach(st => st.pts.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }));
-    const pad = 28, x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad), w = Math.min(hwW, maxX + pad) - x0, h = Math.min(hwH, maxY + pad) - y0;
-    const scale = Math.min(2, 1600 / Math.max(w, 1)), c = document.createElement("canvas");
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-    const ctx = c.getContext("2d"); ctx.fillStyle = "#fffdf8"; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
-    hw.strokes.forEach(st => hwStroke(ctx, { ...st, w: widthFn(st) }));
-    return new Promise(res => c.toBlob(b => res(b), "image/jpeg", 0.9));
+    const pad = 28, x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad), w = Math.min(hwW, maxX + pad) - x0, yEnd = maxY + pad, h = yEnd - y0;
+    const MAXPX = 4000; let scale = Math.min(2, 1600 / Math.max(w, 1));
+    let n = Math.max(1, Math.ceil(h * scale / MAXPX));
+    if (n > slots) { n = slots; scale = Math.min(scale, MAXPX / (h / n)); }
+    // cut points: prefer a gap between lines of writing near each even split
+    const ranges = hw.strokes.map(st => hwBounds(st)).map(st => [st.y0 - st.size * 3, st.y1 + st.size * 3]).sort((a, b) => a[0] - b[0]);
+    const gaps = []; let reach = -Infinity; ranges.forEach(([a, b]) => { if (a > reach && reach > -Infinity) gaps.push((a + reach) / 2); reach = Math.max(reach, b); });
+    const cuts = [y0];
+    for (let i = 1; i < n; i++) { const target = y0 + h * i / n, near = gaps.filter(g => g > cuts[cuts.length - 1] + h / n * 0.4 && Math.abs(g - target) < h / n * 0.35).sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0]; cuts.push(near != null ? near : target); }
+    cuts.push(yEnd);
+    const blobs = [];
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const top = cuts[i], ph = cuts[i + 1] - top, c = document.createElement("canvas");
+      c.width = Math.round(w * scale); c.height = Math.max(1, Math.round(ph * scale));
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fffdf8"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -top * scale);
+      hw.strokes.forEach(st => { if (st.y1 + 20 >= top && st.y0 - 20 <= top + ph) hwStroke(ctx, { ...st, w: widthFn(st) }); });
+      const b = await new Promise(res => c.toBlob(x => res(x), "image/jpeg", 0.9)); if (b) blobs.push(b);
+    }
+    return blobs;
   }
   hwEl.addEventListener("click", async ev => {
     const b = ev.target.closest("button"); if (!b) return;
@@ -2411,16 +2488,16 @@ button.daycard:focus-visible { outline: 2px solid var(--accent); outline-offset:
     else if (b.dataset.hwSize) { hw.size = Number(b.dataset.hwSize); hwEl.querySelectorAll("[data-hw-size]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
     else if (b.hasAttribute("data-hw-undo")) { const st = hw.strokes.pop(); if (st) { hw.redo.push(st); hwRedraw(); } }
     else if (b.hasAttribute("data-hw-redo")) { const st = hw.redo.pop(); if (st) { hw.strokes.push(st); hwRedraw(); } }
-    else if (b.hasAttribute("data-hw-clear")) { if (!hw.armedClear) { hw.armedClear = true; b.textContent = "Tap again to clear"; return; } hw.armedClear = false; b.textContent = "Clear"; hw.redo = [...hw.strokes].reverse(); hw.strokes = []; hwRedraw(); }
+    else if (b.hasAttribute("data-hw-clear")) { if (!hw.armedClear) { hw.armedClear = true; b.textContent = "Tap again to clear"; return; } hw.armedClear = false; b.textContent = "Clear"; hw.redo = [...hw.strokes].reverse(); hw.strokes = []; hw.scroll = 0; hwRedraw(); }
     else if (b.hasAttribute("data-hw-done")) {
       if (!hw.strokes.length) { toast("Write something first, or tap Cancel"); return; }
       if (capState.imgs.length >= 4) { toast("A note can hold 4 images. Save this note first"); return; }
       b.disabled = true; b.textContent = "Saving…";
-      const blob = await hwExport();
-      if (!blob) { b.disabled = false; b.textContent = "Done"; toast("Couldn't save the page"); return; }
-      capState.imgs.push({ blob, url: URL.createObjectURL(blob) }); capState.hw = true;
+      const blobs = await hwExport(Math.max(1, 4 - capState.imgs.length));
+      if (!blobs.length) { b.disabled = false; b.textContent = "Done"; toast("Couldn't save the page"); return; }
+      blobs.forEach(blob => capState.imgs.push({ blob, url: URL.createObjectURL(blob) })); capState.hw = true;
       hwClose(); if (location.hash !== "#capture") location.hash = "capture"; else render();
-      toast("Page added. Add a title or #topic if you like, then Save");
+      toast(capState.imgs.length > 1 ? "Pages added. Add a title or #topic if you like, then Save" : "Page added. Add a title or #topic if you like, then Save");
       setTimeout(() => document.getElementById("cap-text")?.focus({ preventScroll: true }), 80);
     }
   });
